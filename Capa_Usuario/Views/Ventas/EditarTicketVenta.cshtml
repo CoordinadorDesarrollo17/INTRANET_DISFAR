@@ -682,7 +682,7 @@
                             <div id="infoDescuentoNC">@Html.EditorFor(model => model.DescuentoNC, new { htmlAttributes = new { @class = "form-control font-weight-bold border-success", @onchange = "validacionVerificarMontos('EDITAR');", @readonly = "true" } })</div>
                         </div>
 
-                        <div class="col-lg-3">
+                        @*<div class="col-lg-3">
                             <label for="IdReg" class="text-dark form-label font-weight-bold font-18">Regalo:</label>
                             <select name="Det5[0].IdReg" id="IdReg" class="form-control bg-cobefar text-white" onchange="enviarValSelect('IdReg', 'RegCate', 'Categoria'); enviarValSelect('IdReg', 'RegTipo', 'Tipo');">
                                 <option value="">Seleccione</option>
@@ -703,9 +703,9 @@
 
                                 }
                             </select>
-                        </div>
+                        </div>*@
 
-                        <div class="col-lg-3">
+                        @*<div class="col-lg-3">
                             <label for="RegCant" class="text-dark form-label font-weight-bold font-18">CantRegalo:</label>
                             <div class="d-flex">
                                 <input type="number" class="form-control border-success" id="Det5_RegCant_0" name="Det5[0].RegCant" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegCant); }" />
@@ -716,7 +716,8 @@
 
                         <input type="hidden" id="LineaRegalo" name="Det5[0].Linea" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].Linea); }" readonly />
                         <input type="hidden" id="RegCate" name="Det5[0].RegCate" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegCate); }" readonly />
-                        <input type="hidden" id="RegTipo" name="Det5[0].RegTipo" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegTipo); }" readonly />
+                        <input type="hidden" id="RegTipo" name="Det5[0].RegTipo" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegTipo); }" readonly />*@
+
                     </div><!-- FIN ROW -->
 
                     @if (Model.Det4 != null && Model.Det4.Count >= 1)

@@ -703,7 +703,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             return ticketUnificado;
         }
         //Validado, se usa en crear y editar
-        private void ProcesarCompromisosStock(ORTV_E ticket, SqlTransaction tran, ORTV_E auxTK = null)
+        public void ProcesarCompromisosStock(ORTV_E ticket, SqlTransaction tran, ORTV_E auxTK = null)
         {
             OREG_D oregD = new OREG_D();
             if (ticket.Estado.Equals("SEPARADO") || ticket.Estado.Equals("ABIERTO"))
@@ -1066,7 +1066,10 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 TipoMantenimiento = "USEM"; // update seguimiento fin empacado
                 if (ticket.Det5 != null && ticket.Det5.Count >= 1 && ticket.LugarDestino == "PROVINCIA")
                 {
-                    ticket.Det5[0].RegEstado = "Entregado";
+                    foreach (var item in ticket.Det5)
+                    {
+                        item.RegEstado = "Entregado";
+                    }
                 }
             }
             else if (Estado.Equals("ANULAR FIN EMPACAR"))
@@ -1151,7 +1154,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 }
                 //  Párametros enviados solo cuando Empacamos ticket
                 else if (TipoMantenimiento.Equals("USEM"))
-                {
+                {                         
                     // update seguimiento empacado
                     cmd.Parameters.AddWithValue("@Cajas", ticket.Cajas);
                     cmd.Parameters.AddWithValue("@NroMesa", ticket.NroMesa);
@@ -1185,6 +1188,24 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 {
                     cmd.Parameters.AddWithValue("@LugarDestino", ticket.LugarDestino);
                 }
+
+                //Regalos
+                if (TipoMantenimiento.Equals("USAR")) //Si anulamos recibido revertimos los regalos
+                {
+                    if (auxTK.Det5 != null && auxTK.Det5.Any(x => x.IdReg > 0 && x.RegCant > 0))
+                    {
+
+                        OREG_D oregD = new OREG_D();
+                            foreach (var dt5 in ticket.Det5)
+                            {
+                                dt5.RegCant = -1 * dt5.RegCant;
+                            }
+                            oregD.CompromisosStock(new List<ORTV_E> { ticket }, tran);
+                            var delete = oregD.EliminarRegalosPorDocEntry(ticket.DocEntry);
+                        
+                    }
+                }
+
                 // Ejecutar comando para modificar el estado del ticket
                 cmd.ExecuteNonQuery();
                 status = ticket.DocNum;
@@ -1506,16 +1527,20 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                     if (status >= 1)
                     {
                         //Operaciones para regalos
-                        if (auxTK.Det5 != null && auxTK.Det5.Count >= 1)
+                        if (auxTK.Det5 != null && auxTK.Det5.Any(x => x.IdReg > 0 && x.RegCant > 0))
                         {
-                            if (auxTK.Det5[0].IdReg > 0 && auxTK.Det5[0].RegCant > 0)
+
+                            OREG_D oregD = new OREG_D();
+                            foreach (var dt5 in auxTK.Det5)
                             {
-                                OREG_D oregD = new OREG_D();
-                                auxTK.Det5[0].RegCant = -1 * auxTK.Det5[0].RegCant;
-                                oregD.CompromisosStock(new List<ORTV_E> { auxTK }, tran);
+                                dt5.RegCant = -1 * dt5.RegCant;
                             }
+                            oregD.CompromisosStock(new List<ORTV_E> { auxTK }, tran);
+                            var delete = oregD.EliminarRegalosPorDocEntry(auxTK.DocEntry);
+
                         }
                     }
+
                     tran.Commit();
                     cn.Close();
                 }
@@ -2176,11 +2201,14 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 throw new Exception("Error entrega: El ticket " + ortvE.DocNum + " no está enviado");
             }
             // Para las rutas hacia agencia con regalo siempre pasa a ENTREGADO internamente
-            if (ortvE.LugarDestino == "PROVINCIA" && ortvE.Det5 != null && ortvE.Det5.Count >= 1)
+            if (o.Det5 != null && o.Det5.Count >= 1) //cambiamos a entregado
             {
-                if (ortvE.Det5[0].IdReg > 0 && ortvE.Det5[0].RegCant > 0)
+                foreach (var regalo in o.Det5)
                 {
-                    o.Det5[0].RegEstado = "Entregado";
+                    if (regalo.IdReg > 0 && regalo.RegCant > 0)
+                    {
+                        regalo.RegEstado = "Entregado";
+                    }
                 }
             }
             try
@@ -2195,43 +2223,49 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                     cmd.Parameters.AddWithValue("@PagoEnv", ((object)o.PagoEnv) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@ClaveEnv", ((object)o.ClaveEnv) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@DocNum", 0).Direction = ParameterDirection.Output;
-                    if (ortvE.Det5 != null && ortvE.Det5.Count >= 1)
+
+                    if (o.Det5 != null && o.Det5.Any() && o.Det5.Count > 0)
                     {
-                        if (ortvE.Det5[0].IdReg > 0 && ortvE.Det5[0].RegCant > 0)
-                        {
-                            if (o.Det5[0].RegEstado != "Entregado")
-                            {
-                                throw new Exception("Debe entregar regalo");
-                            }
-                            ortvE.Det5[0].RegEstado = o.Det5[0].RegEstado;
-                            SqlParameter tbDet5 = new SqlParameter("@TPRTV5", SqlDbType.Structured);
-                            tbDet5.Value = RTV5_E.GenerarDataTable(ortvE.Det5, ortvE.DocEntry);
-                            tbDet5.TypeName = "vt.TPRTV5";
-                            cmd.Parameters.AddWithValue("@TPRTV5", tbDet5.Value);
-                            gestionarStock = true;
-                        }
+                        gestionarStock = true;
+
+                        SqlParameter tbDet5 = new SqlParameter("@TPRTV5", SqlDbType.Structured);
+                        tbDet5.Value = RTV5_E.GenerarDataTable(o.Det5, o.DocEntry);
+                        tbDet5.TypeName = "vt.TPRTV5";
+
+                        cmd.Parameters.AddWithValue("@TPRTV5", tbDet5.Value);
                     }
+
                     cmd.ExecuteNonQuery();
+
                     if (gestionarStock)
                     {
                         OREG_D oregD = new OREG_D();
-                        if (ortvE.Det5 != null && ortvE.Det5.Count > 0)
+
+                        foreach (var regalo in o.Det5.Where(x => x.IdReg > 0 && x.RegCant > 0))
                         {
-                            ortvE.Det5[0].RegCant = -1 * ortvE.Det5[0].RegCant;
-                            ortvE.OpRegistro = o.Operario;
-                            oregD.CompromisosStock(new List<ORTV_E> { ortvE }, tran);
+                            regalo.RegCant *= -1;
+                        }
+
+                        oregD.CompromisosStock(new List<ORTV_E> { o }, tran);
+
+                        foreach (var regalo in o.Det5.Where(x => x.IdReg > 0))
+                        {
                             oregD.RegistrarGestionStock(
-                                new OREG_E() { Id = ortvE.Det5[0].IdReg, StockDisp = ortvE.Det5[0].RegCant },
+                                new OREG_E()
+                                {
+                                    Id = regalo.IdReg,
+                                    StockDisp = regalo.RegCant
+                                },
                                 new OTRC_E()
                                 {
-                                    IdReg = ortvE.Det5[0].IdReg,
-                                    RegName = ortvE.Det5[0].RegCate + " " + ortvE.Det5[0].RegTipo,
-                                    CardCode = ortvE.CardCode,
-                                    CardName = ortvE.CardName,
+                                    IdReg = regalo.IdReg,
+                                    RegName = regalo.RegCate + " " + regalo.RegTipo,
+                                    CardCode = o.CardCode,
+                                    CardName = o.CardName,
                                     Sentido = "Salida",
-                                    Detalle = ortvE.DocNum.ToString(),
-                                    Cantidad = ortvE.Det5[0].RegCant,
-                                    Operario = ortvE.OpRegistro
+                                    Detalle = o.DocNum.ToString(),
+                                    Cantidad = regalo.RegCant,
+                                    Operario = o.OpRegistro
                                 },
                                 tran);
                         }
@@ -4190,6 +4224,134 @@ AND YEAR(T0.FechaSapTicket) = (SELECT YEAR(GETDATE())) AND ((SELECT  Estado FROM
                 catch (Exception e)
                 {
                     throw new Exception("Error actualizando FechaSapTicket: " + e.Message);
+                }
+            }
+        }
+
+
+        //REGALOS
+        public List<RTV5_E> RetornarRegaloxCliente(string cardCode)
+        {
+            List<RTV5_E> regalos = new List<RTV5_E>();
+
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = @"
+                SELECT 
+                       c1.CardCode,
+                       c1.IdReg,
+                       c1.Categoria,
+                       c1.Tipo,
+                       c1.Cantidad,
+                       c2.Estado
+                FROM vt.CLR1 AS c1
+                INNER JOIN vt.OREG AS c2 ON c2.Id = c1.IdReg
+                WHERE c1.CardCode = @CardCode AND c1.Cantidad > 0 ";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@CardCode", cardCode);
+
+                        using (SqlDataReader dr = cmd.ExecuteReader())
+                        {
+                            int linea = 1;
+                            while (dr.Read())
+                            {
+                                regalos.Add(new RTV5_E
+                                {
+                                    Linea = linea,
+                                    IdReg = Convert.ToInt32(dr["IdReg"]),
+                                    RegCate = dr["Categoria"]?.ToString(),
+                                    RegTipo = dr["Tipo"]?.ToString(),
+                                    RegCant = Convert.ToInt32(dr["Cantidad"]),
+                                    RegEstado = dr["Estado"].ToString()
+                                });
+                                linea++;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return new List<RTV5_E>();
+            }
+
+            return regalos;
+        }
+
+        public void InsertarRegalo(int docEntry, RTV5_E regalo, SqlTransaction tran = null)
+        {
+            string query = @"
+                INSERT INTO vt.RTV5
+                (
+                    DocEntry,
+                    Linea,
+                    IdReg,
+                    RegTipo,
+                    RegCate,
+                    RegCant,
+                    RegEstado
+                )
+                VALUES
+                (
+                    @DocEntry,
+                    @Linea,
+                    @IdReg,
+                    @RegTipo,
+                    @RegCate,
+                    @RegCant,
+                    @RegEstado
+                )";
+
+            SqlConnection cn = tran?.Connection;
+
+            bool transaccionPropia = false;
+
+            if (cn == null)
+            {
+                cn = new SqlConnection(uti.cadSql);
+                cn.Open();
+
+                tran = cn.BeginTransaction();
+                transaccionPropia = true;
+            }
+
+            try
+            {
+                using (SqlCommand cmd = new SqlCommand(query, cn, tran))
+                {
+                    cmd.Parameters.AddWithValue("@DocEntry", docEntry);
+                    cmd.Parameters.AddWithValue("@Linea", regalo.Linea);
+                    cmd.Parameters.AddWithValue("@IdReg", regalo.IdReg);
+                    cmd.Parameters.AddWithValue("@RegTipo", regalo.RegTipo);
+                    cmd.Parameters.AddWithValue("@RegCate", regalo.RegCate);
+                    cmd.Parameters.AddWithValue("@RegCant", regalo.RegCant);
+                    cmd.Parameters.AddWithValue("@RegEstado", regalo.RegEstado);
+
+                    cmd.ExecuteNonQuery();
+                }
+
+                if (transaccionPropia)
+                    tran.Commit();
+            }
+            catch
+            {
+                if (transaccionPropia)
+                    tran.Rollback();
+
+                throw;
+            }
+            finally
+            {
+                if (transaccionPropia)
+                {
+                    tran.Dispose();
+                    cn.Dispose();
                 }
             }
         }

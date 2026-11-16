@@ -241,5 +241,33 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             return r;
         }
 
+        public bool ValidarEstadoRegalo(int? idReg)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = "SELECT Estado FROM vt.OREG WHERE Id = @IdReg";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@IdReg", idReg);
+
+                        object resultado = cmd.ExecuteScalar();
+
+                        return resultado != null &&
+                               resultado != DBNull.Value &&
+                               resultado.ToString().Equals("Activo", StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
     }
 }

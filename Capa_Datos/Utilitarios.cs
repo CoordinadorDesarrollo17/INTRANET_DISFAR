@@ -49,7 +49,7 @@ namespace Capa_Datos
             CadSql3 = Environment.GetEnvironmentVariable("BD_DT_DISFAR", EnvironmentVariableTarget.Machine);
             CadSql4 = Environment.GetEnvironmentVariable("BD_DOCUMENTOS_REGULATORIOS_DISFAR", EnvironmentVariableTarget.Machine);
             this.serverSophos = Environment.GetEnvironmentVariable("SOPHOS", EnvironmentVariableTarget.Machine);
-                                             
+
             // CORREO 
             this.Smtp = "smtp.gmail.com";
             this.CodigoSmtp = 25;

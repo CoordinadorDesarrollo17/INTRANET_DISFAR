@@ -277,6 +277,9 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
         }
         public void CompromisosStock(List<ORTV_E> listaTickets, SqlTransaction tran)
         {
+            bool transaccionPropia = tran == null;
+            SqlConnection cn = null;
+
             OTRC_D otrcD = new OTRC_D();
             OCLR_D oclrD = new OCLR_D();
             bool status = false;
@@ -284,6 +287,14 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             var estado = ticketCapturado.Estado;
             try
             {//arma la estructura del datatable no asigna datos 
+
+                if (transaccionPropia)
+                {
+                    cn = new SqlConnection(uti.cadSql);
+                    cn.Open();
+                    tran = cn.BeginTransaction();
+                }
+
                 DataTable tablaDatos = new DataTable();
                 tablaDatos.Columns.Add("IdReg", typeof(int));
                 tablaDatos.Columns.Add("StockComp", typeof(decimal));
@@ -357,7 +368,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
 
 
                 //solo si esta el ticket en separado o abierto hace compromiso del stock 
-                if (estado.Equals("SEPARADO") || estado.Equals("ABIERTO"))
+                if (estado.Equals("SEPARADO") || estado.Equals("ABIERTO") || estado.Equals("RECIBIDO"))
                 {
                     //llega 1 comprometido positivo al asignar, llega dos lineas de comprometido, 1 negativo y positivo al editar
                     RegistroComprometidos(tablaDatos, tran);
@@ -368,13 +379,59 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 otrcD.RegistrarTransaccionDataTable(tablaDatos2, tran); //llega dos lineas de asignacion, 1 negativo y positivo al editar
                 status = true;
 
+                if (transaccionPropia)
+                {
+                    tran.Commit();
+                }
+
             }
             catch (Exception e)
             {
+                if (transaccionPropia)
+                {
+                    tran?.Rollback();
+                }
+
                 status = false;
                 throw new Exception("Error en creación de compromiso de stock: " + e.Message, e);
             }
+            finally
+            {
+                if (transaccionPropia)
+                {
+                    tran?.Dispose();
+                    cn?.Dispose();
+                }
+            }
         }
+
+
+        public bool EliminarRegalosPorDocEntry(int docEntry)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = "DELETE FROM vt.RTV5 WHERE DocEntry = @DocEntry";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@DocEntry", docEntry);
+
+                        int filasAfectadas = cmd.ExecuteNonQuery();
+
+                        return filasAfectadas > 0;
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
 
     }
 }

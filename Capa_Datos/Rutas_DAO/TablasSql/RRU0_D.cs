@@ -279,34 +279,10 @@ namespace Capa_Datos.Rutas_DAO.TablasSql
                                 // Condición para manejar tipos de rutas
                                 if (orruE.TipoRuta == "VD" || orruE.TipoRuta == "VG") // no puede ser VC ni VA
                                 {
-                                    ORTV_E tk2 = new ORTV_E { DocEntry = o.DocEntryTicket, Operario = o.OpEntrega };
+                                    tk.Operario = o.OpEntrega;
 
-                                    if (o.Ticket != null)
-                                    {
-                                        tk2.PagoEnv = o.Ticket.PagoEnv;
-                                        tk2.ClaveEnv = o.Ticket.ClaveEnv;
-                                        if (tk.Det5 != null && tk.Det5.Count > 0)
-                                        {
-                                            tk2.Det5 = new List<RTV5_E> { tk.Det5[0] };
-                                            // Para domicilio envia el reg estado, puede ser pendiente o entregado
-                                            if (orruE.TipoRuta == "VD") { tk2.Det5[0].RegEstado = o.Ticket.Det5[0].RegEstado; }
-                                        }
-                                    }
-
-                                    ortvD.EntregarDesdeReparto(tk2, tran);
+                                    ortvD.EntregarDesdeReparto(tk, tran);
                                 }
-                                //else if (orruE.TipoRuta == "AC")
-                                //{
-                                //    string RegEstado = string.Empty;
-                                //    if (tk.Det5 != null && tk.Det5.Count >= 1)
-                                //    {
-                                //        if (tk.Det5[0].IdReg > 0) { RegEstado = "Entregado"; }
-                                //    }
-                                //    ORTV_E tk2 = new ORTV_E { DocEntry = o.DocEntryTicket, OpRegistro = o.OpEntrega };
-                                //    tk2.Det5 = new List<RTV5_E>();
-                                //    tk2.Det5[0].RegEstado = RegEstado;
-                                //    ortvD.EntregarDesdeReparto(tk2, tran);
-                                //}
 
                                 // Guardar archivo si existe
                                 if (o.Archivo != null)
