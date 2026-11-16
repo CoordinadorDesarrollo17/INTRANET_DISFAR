@@ -126,10 +126,10 @@ namespace Capa_Negocio.Rutas_NEG.TablasSql
             ORTV_E ortvE = ortvN.ObtenerDatosCompletosTicket(rru0E.DocEntryTicket);
             if (orruE.Estado != "ENVIADO") { throw new Exception("El reparto no se encuentra ENVIADO"); }
             if (rru0E.Estado != "ENVIADO") { throw new Exception("Solo puedes entregar detalle Enviado"); }
-            if (ortvE.Det5 != null && ortvE.Det5.Count > 0 && ortvE.Det5[0].RegCant > 0 && ortvE.LugarDestino == "DOMICILIO")
-            {
-                if (o.Ticket.Det5[0].RegEstado != "Entregado") { throw new Exception("Debe entregar regalo"); }
-            }
+            //if (ortvE.Det5 != null && ortvE.Det5.Count > 0 && ortvE.Det5[0].RegCant > 0 && ortvE.LugarDestino == "DOMICILIO")
+            //{
+            //    if (o.Ticket.Det5[0].RegEstado != "Entregado") { throw new Exception("Debe entregar regalo"); }
+            //}
             if (orruE.TipoRuta != "VG" && orruE.TipoRuta != "AC" && orruE.TipoRuta != "DE")
             {
                 if (!(o.TempF1 >= 15 && o.TempF1 <= 25)) { throw new Exception("Temp1 final no cumple con el rango valido (mayor o igual a 15 y menor o igual a 25)"); }
