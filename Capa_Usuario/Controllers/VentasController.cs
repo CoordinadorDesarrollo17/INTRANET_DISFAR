@@ -2772,6 +2772,47 @@ namespace Capa_Usuario.Controllers
                 return resultadoAcceso;
             }
         }
+        [HttpPost]
+        public JsonResult EliminarClienteRegalo(string CardCode)
+        {
+            try
+            {
+                OCLR_N negocio = new OCLR_N();
+                if (negocio.ValidarMovimientosClienteRegalo(CardCode))
+                {
+                    return Json(new
+                    {
+                        ok = false,
+                        mensaje = "No se puede eliminar la asignación de regalos porque el cliente tiene movimientos registrados."
+                    });
+                }
+
+                bool eliminado = negocio.EliminarClienteRegalo(CardCode);
+
+                if (eliminado)
+                {
+                    return Json(new
+                    {
+                        ok = true,
+                        mensaje = "La asignación de regalos fue eliminada correctamente."
+                    });
+                }
+
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = "No se pudo eliminar la asignación de regalos."
+                });
+            }
+            catch
+            {
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = "Ocurrió un error al intentar eliminar la asignación."
+                });
+            }
+        }
         public ActionResult TransaccionesRegalo(int id, int idOperation = 1314)
         {
             var resultadoAcceso = VerificarPermiso(idOperation);

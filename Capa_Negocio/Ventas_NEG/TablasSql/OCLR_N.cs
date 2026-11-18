@@ -77,7 +77,20 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
                     i++;
                 }
             }
+            else
+            {
+                throw new Exception("La lista de regalos asignados al cliente no puede estar vacía. Si ya no desea asignarle regalos, utilice el botón Eliminar para quitar la asignación.");
+            }
 
+        }
+
+        public bool EliminarClienteRegalo(string cardCode)
+        {
+            return oclrD.EliminarClienteRegalo(cardCode);
+        }
+        public bool ValidarMovimientosClienteRegalo(string cardCode)
+        {
+            return oclrD.ValidarMovimientosClienteRegalo(cardCode);
         }
     }
 }

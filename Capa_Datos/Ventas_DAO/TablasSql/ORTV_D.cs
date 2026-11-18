@@ -1064,13 +1064,6 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             else if (Estado.Equals("FIN EMPACAR"))
             {
                 TipoMantenimiento = "USEM"; // update seguimiento fin empacado
-                if (ticket.Det5 != null && ticket.Det5.Count >= 1 && ticket.LugarDestino == "PROVINCIA")
-                {
-                    foreach (var item in ticket.Det5)
-                    {
-                        item.RegEstado = "Entregado";
-                    }
-                }
             }
             else if (Estado.Equals("ANULAR FIN EMPACAR"))
             { TipoMantenimiento = "USAE"; } // update seguimiento anular fin empacado
@@ -1151,6 +1144,49 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                     cmd.Parameters.AddWithValue("@EstadoNuevo", EstadoNuevo);
                     if (!string.IsNullOrWhiteSpace(ticket.Operario) && ticket.Operario == "07")
                     { cmd.Parameters.AddWithValue("@Almacen", ticket.Operario); }
+
+                    //regalos
+                    if (ticket.Det5 != null && ticket.Det5.Count >= 1 && ticket.LugarDestino.ToUpper() == "PROVINCIA")
+                    {
+                        OREG_D oregD = new OREG_D();
+                        OTRC_D otrcD = new OTRC_D();
+                        foreach (var regalo in ticket.Det5.Where(x => x.IdReg > 0 && x.RegCant > 0))
+                        {
+                            oregD.RegistrarGestionStock(
+                                new OREG_E()
+                                {
+                                    Id = regalo.IdReg,
+                                    StockDisp = regalo.RegCant // positivo
+                                },
+                                new OTRC_E()
+                                {
+                                    IdReg = regalo.IdReg,
+                                    RegName = regalo.RegCate + " " + regalo.RegTipo,
+                                    CardCode = ticket.CardCode,
+                                    CardName = ticket.CardName,
+                                    Sentido = "Entrada",
+                                    Detalle = ticket.DocNum.ToString(),
+                                    Cantidad = regalo.RegCant,
+                                    Operario = ticket.OpRegistro
+                                },
+                                tran);
+                            otrcD.RegistrarTransaccionDesdeRegalo(
+                            new OTRC_E()
+                            {
+                                IdReg = regalo.IdReg,
+                                RegName = regalo.RegCate + " " + regalo.RegTipo,
+                                CardCode = ticket.CardCode,
+                                CardName = ticket.CardName,
+                                Sentido = "Asignacion",
+                                Detalle = ticket.DocNum.ToString(),
+                                Cantidad = 0,
+                                Imputado = regalo.RegCant, // positivo
+                                Operario = ticket.OpRegistro
+                            },
+                            tran);
+                        }
+                    }
+
                 }
                 //  Párametros enviados solo cuando Empacamos ticket
                 else if (TipoMantenimiento.Equals("USEM"))
@@ -1174,6 +1210,47 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                             cmd.Parameters.AddWithValue("@TPRTV13", tbDet13.Value);
                         }
                     }
+
+                    if (ticket.Det5 != null && ticket.Det5.Count >= 1 && ticket.LugarDestino.ToUpper() == "PROVINCIA")
+                    {
+                        cmd.Parameters.AddWithValue("@TieneRegalos", 1);
+                        cmd.Parameters.AddWithValue("@RegEstado", "Entregado");
+
+                        SqlParameter tbDet5 = new SqlParameter("@TPRTV5", SqlDbType.Structured);
+                        tbDet5.Value = RTV5_E.GenerarDataTable(ticket.Det5, ticket.DocEntry);
+                        tbDet5.TypeName = "vt.TPRTV5";
+                        cmd.Parameters.AddWithValue("@TPRTV5", tbDet5.Value);
+
+                        //DESCONTAMOS
+                        OREG_D oregD = new OREG_D();
+                        foreach (var regalo in ticket.Det5.Where(x => x.IdReg > 0 && x.RegCant > 0))
+                        {
+                            regalo.RegCant *= -1;
+                        }
+                        oregD.CompromisosStock(new List<ORTV_E> { ticket }, tran);
+                        foreach (var regalo in ticket.Det5.Where(x => x.IdReg > 0))
+                        {
+                            oregD.RegistrarGestionStock(
+                                new OREG_E()
+                                {
+                                    Id = regalo.IdReg,
+                                    StockDisp = regalo.RegCant
+                                },
+                                new OTRC_E()
+                                {
+                                    IdReg = regalo.IdReg,
+                                    RegName = regalo.RegCate + " " + regalo.RegTipo,
+                                    CardCode = ticket.CardCode,
+                                    CardName = ticket.CardName,
+                                    Sentido = "Salida",
+                                    Detalle = ticket.DocNum.ToString(),
+                                    Cantidad = regalo.RegCant,
+                                    Operario = ticket.OpRegistro
+                                },
+                                tran);
+                        }
+                    }
+
                 }
                 // datos de pesos
                 else if (TipoMantenimiento.Equals("USPE") && ticket.Det6 != null && ticket.Det6.Count > 0)
@@ -2201,7 +2278,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 throw new Exception("Error entrega: El ticket " + ortvE.DocNum + " no está enviado");
             }
             // Para las rutas hacia agencia con regalo siempre pasa a ENTREGADO internamente
-            if (o.Det5 != null && o.Det5.Count >= 1) //cambiamos a entregado
+            if (o.Det5 != null && o.Det5.Count >= 1 && o.LugarDestino == "DOMICILIO") //cambiamos a entregado
             {
                 foreach (var regalo in o.Det5)
                 {
@@ -2224,7 +2301,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                     cmd.Parameters.AddWithValue("@ClaveEnv", ((object)o.ClaveEnv) ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@DocNum", 0).Direction = ParameterDirection.Output;
 
-                    if (o.Det5 != null && o.Det5.Any() && o.Det5.Count > 0)
+                    if (o.Det5 != null && o.Det5.Any() && o.Det5.Count > 0 && o.LugarDestino == "DOMICILIO")
                     {
                         gestionarStock = true;
 
@@ -2265,7 +2342,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                                     Sentido = "Salida",
                                     Detalle = o.DocNum.ToString(),
                                     Cantidad = regalo.RegCant,
-                                    Operario = o.OpRegistro
+                                    Operario = o.Operario
                                 },
                                 tran);
                         }

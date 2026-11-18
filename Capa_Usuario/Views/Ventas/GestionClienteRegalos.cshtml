@@ -57,6 +57,7 @@
                             @Html.DisplayNameFor(model => model.Saldo)
                         </th>
                         <th class="text-center border-end">Editar</th>
+                        <th class="text-center border-end">Eliminar</th>
 
                     </tr>
                 </thead>
@@ -80,6 +81,14 @@
                                 <a href="@Url.Action("EditarClienteRegalos", "Ventas", new { CardCode = item.CardCode })" class="btn btn-light text-primary" title="Editar">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>
+                            </td>
+                            <td class="text-center border-end">
+                                <button type="button"
+                                        class="btn btn-light text-danger"
+                                        title="Eliminar"
+                                        onclick="eliminarClienteRegalo('@item.CardCode', '@item.CardName')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
                             </td>
                         </tr>
                     }
@@ -345,4 +354,64 @@
             }
         });
     }
+
+    //ELIMINAR
+
+    function eliminarClienteRegalo(cardCode, cardName) {
+
+        Swal.fire({
+            title: '¿Está seguro?',
+            html: `¿Desea eliminar la asignación de regalos del cliente <strong>${cardName}</strong>?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar',
+            reverseButtons: true
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+
+                $.ajax({
+                    url: '/Ventas/EliminarClienteRegalo',
+                    type: 'POST',
+                    data: { CardCode: cardCode },
+
+                    success: function (response) {
+
+                        if (response.ok) {
+
+                            Swal.fire({
+                                title: 'Eliminado',
+                                text: response.mensaje,
+                                icon: 'success',
+                                confirmButtonText: 'Aceptar'
+                            }).then(() => {
+                                location.reload();
+                            });
+
+                        } else {
+
+                            Swal.fire({
+                                title: 'No se pudo eliminar',
+                                text: response.mensaje,
+                                icon: 'error'
+                            });
+
+                        }
+                    },
+
+                    error: function (xhr) {
+                        Swal.fire({
+                            title: 'Error',
+                            text: xhr.responseText || 'Ocurrió un error al eliminar la asignación.',
+                            icon: 'error'
+                        });
+                    }
+                });
+            }
+        });
+    }
+
 </script>
