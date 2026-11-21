@@ -346,5 +346,34 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             }
         }
 
+
+        public int ValidarStockDisponibleRegalo(int? idReg)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = "SELECT StockDisp FROM vt.OREG WHERE Id = @IdReg";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@IdReg", idReg);
+
+                        object resultado = cmd.ExecuteScalar();
+
+                        return resultado != null && resultado != DBNull.Value
+                            ? Convert.ToInt32(resultado)
+                            : 0;
+                    }
+                }
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
     }
 }

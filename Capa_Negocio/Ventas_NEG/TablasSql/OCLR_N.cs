@@ -59,6 +59,7 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
                 if (cadenaVacia(detObj.Tipo)) { throw new Exception("El tipo en la linea " + (i + 1) + " no puede estar vacia"); }
                 if (detObj.Cantidad < 0) { throw new Exception("la cantidad debe ser mayor a 0 linea: " + (i + 1)); }
                 if (oclrd.ValidarEstadoRegalo(detObj.IdReg) == false) { throw new Exception($"El regalo {detObj.Categoria} de tipo {detObj.Tipo} esta inactivo."); }
+                if (detObj.Cantidad > oclrd.ValidarStockDisponibleRegalo(detObj.IdReg)) { throw new Exception($"La cantidad asignada: {detObj.Cantidad} es mayor al stock disponible del regalo: {detObj.Categoria} ({detObj.Tipo})"); }
                 i++;
             }
         }
@@ -74,6 +75,7 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
                     if (cadenaVacia(detObj.Tipo)) { throw new Exception("El tipo en la linea " + (i + 1) + " no puede estar vacia"); }
                     if (detObj.Cantidad < 0) { throw new Exception("la cantidad debe ser mayor a 0 linea: " + (i + 1)); }
                     if (oclrd.ValidarEstadoRegalo(detObj.IdReg) == false) { throw new Exception($"El regalo {detObj.Categoria} de tipo {detObj.Tipo} esta inactivo."); }
+                    if (detObj.Cantidad > oclrd.ValidarStockDisponibleRegalo(detObj.IdReg)) { throw new Exception($"La cantidad asignada: {detObj.Cantidad} es mayor al stock disponible del regalo: {detObj.Categoria} ({detObj.Tipo})"); }
                     i++;
                 }
             }
