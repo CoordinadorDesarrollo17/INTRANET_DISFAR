@@ -104,10 +104,10 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
                 // Validaciones vinculados
                 ValidarVinculados(ticket);
                 // Validación de regalos (Det5)
-                if (IdRol == 0)
-                {
-                    ValidarRegalos(ticket);
-                }
+                //if (IdRol == 0)
+                //{
+                //    ValidarRegalos(ticket);
+                //}
             }
             catch (Exception ex)
             {
