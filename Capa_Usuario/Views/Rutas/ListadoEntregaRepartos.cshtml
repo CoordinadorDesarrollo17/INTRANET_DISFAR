@@ -221,6 +221,17 @@
                                                 <td>S/ @m.MontoFinal</td>
                                             </tr>
 
+                                            @if (m.Ticket.Det5 != null && m.Ticket.Det5.Count > 0 && m.Ticket.LugarDestino == "DOMICILIO")
+                                            {
+                                                foreach (var reg in m.Ticket.Det5)
+                                                {
+                                                    <tr>
+                                                        <td class="font-weight-bold">@reg.RegCate (@reg.RegTipo):</td>
+                                                        <td>@Convert.ToInt32(reg.RegCant)</td>
+                                                    </tr>
+                                                }
+                                            }
+
                                             @if (m.Ticket.LugarDestino == "DOMICILIO")
                                             {
                                                 bool mostrarEntregarLiberar = false;

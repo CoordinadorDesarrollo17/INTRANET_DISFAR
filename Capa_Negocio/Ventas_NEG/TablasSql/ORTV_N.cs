@@ -24,6 +24,7 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
 {
     public class ORTV_N
     {
+        readonly Utilitarios uti = new Utilitarios();
         ORTV_D tkD = new ORTV_D();
         CC_ORTV_D ccTicket = new CC_ORTV_D();
         public object t { get; private set; }
@@ -1024,6 +1025,43 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
         public string ActualizarFechaSapTicket(int docNum, DateTime fecha)
         {
             return tkD.ActualizarFechaSapTicket(docNum, fecha);
+        }
+
+
+        //REGALOS
+        public void CalcularRegalosxCliente(ORTV_E ticket)
+        {
+            ORTV_D ortv = new ORTV_D();
+
+            ticket.Det5 = tkD.RetornarRegaloxCliente(ticket.CardCode);
+
+            if (ticket.Det5 != null && ticket.Det5.Any() && ticket.Det5[0].RegCant > 0)
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    using (SqlTransaction tran = cn.BeginTransaction())
+                    {
+                        try
+                        {
+                            ortv.ProcesarCompromisosStock(ticket, tran);
+
+                            foreach (var det5 in ticket.Det5)
+                            {
+                                tkD.InsertarRegalo(ticket.DocEntry, det5, tran);
+                            }
+
+                            tran.Commit();
+                        }
+                        catch
+                        {
+                            tran.Rollback();
+                            throw;
+                        }
+                    }
+                }
+            }
         }
     }
 }

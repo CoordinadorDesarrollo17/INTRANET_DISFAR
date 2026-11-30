@@ -75,18 +75,11 @@
                 if (Model.Det5.Count > 0 && Model.Det5[0].RegCant > 0)
                 {
                     <tr>
-                        <th style="vertical-align:middle; text-align:center; padding:10px;">
+                        <th colspan="2" style="vertical-align:middle; text-align:center; padding:10px;">
                             <div style="display:flex; flex-direction:column; align-items:center;">
-                                <img style="width:180; height:110px;" src="~/imagenes/index/Ventas/TicketVenta/navidad.jpg" />
+                                <img style="width:180px; height:110px;" src="~/imagenes/index/Ventas/TicketVenta/navidad.jpg" />
                                 <span style="font-size:22px; font-weight:bold;">
-                                    @if (Model.Det5[0].IdReg == 16)
-                                    {
-                                        @($"{Math.Round(Model.Det5[0].RegCant, 0)}  {Model.Det5[0].RegCate}  (x6 UND)")
-                                    }
-                                    else
-                                    {
-                                        @($"{Math.Round(Model.Det5[0].RegCant, 0)}  {Model.Det5[0].RegCate}")
-                                    }
+                                    ¡Gracias! Recibe un obsequio.
                                 </span>
                             </div>
                         </th>

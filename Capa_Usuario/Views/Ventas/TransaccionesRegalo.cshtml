@@ -39,7 +39,7 @@
                 <input class="form-control border-success" name="TiempoFin" type="date" id="TiempoFin" />
             </div>
             <div class="col-lg-4 d-flex align-items-end">
-                <button class="btn btn-success" onclick="exportarTransacciones();"><i class="icon icon-file-excel"></i> Exportar transacciones</button>
+                <button class="btn btn-success" id="btnExportarExcel"><i class="icon icon-file-excel"></i> Exportar transacciones</button>
             </div>
         </div>
     </form>
@@ -127,12 +127,16 @@
             </table>
         </div>
     </div>
-    </div>
+</div>
 <script>
-    function exportarTransacciones() {
-        var object = $("#frm").serialize();
-        $(location).attr('href', "/Ventas/ExportarExcelTransReg?" + object);
-    }
+    $(document).on('click', '#btnExportarExcel', function (e) {
+        e.preventDefault();
+        console.log($('#frm').serialize());
+        window.location.href =
+            '@Url.Action("ExportarExcelTransReg", "Ventas")?' +
+            $('#frm').serialize();
+    });
+
     document.addEventListener('DOMContentLoaded', function () {
         if (!$.fn.DataTable.isDataTable('tbl_ListadoTransacciones')) {
             inicializarDataTable('tbl_ListadoTransacciones', 50, true, false); // El tercer parámetro indica que no hay ordenamiento

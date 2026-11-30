@@ -66,35 +66,101 @@
                     </div>
 
 
-                    <div class="form-group row mt-4 ml-1">
-                        <label for="OpEmpacado" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">OpEmpacado:</label>
-                        <div class="col-lg-5">
-                            <input type="text" id="OpEmpacado" name="Det13[0].Operario" class="form-control border-success" value="@ViewBag.OpRegistro" readonly />
+                    @*<div class="form-group row mt-4 ml-1">
+            <label for="OpEmpacado" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">OpEmpacado:</label>
+            <div class="col-lg-5">
+                <input type="text" id="OpEmpacado" name="Det13[0].Operario" class="form-control border-success" value="@ViewBag.OpRegistro" readonly />
+            </div>
+
+        </div>
+
+        <div class="form-group row mt-4 ml-1">
+            <label for="FechaEmpacado" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">Cajas:</label>
+            <div class="col-lg-2">
+                @Html.EditorFor(model => model.Cajas, new { htmlAttributes = new { @class = "form-control border-success", @type = "number" } })
+            </div>
+
+            <label for="HoraEmpacado" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">NroMesa:</label>
+            <div class="col-lg-2">
+                @Html.EditorFor(model => model.NroMesa, new { htmlAttributes = new { @class = "form-control border-success", @type = "number" } })
+            </div>
+            <label for="AlmProcedencia" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">Alm Procedencia:</label>
+            <div class="col-lg-2">
+                @{
+                    var nombreAlmacen = "";
+                    if ((Model.LugarDestino == "Centro" || Model.LugarDestino == "Arriola") && !string.IsNullOrEmpty(Model.AlmProcedencia))
+                    {
+                        nombreAlmacen = Model.AlmProcedencia == "16" ? "Almacén Nro 5" : "Almacén Nro 6";
+                    }
+                }
+                <input type="text" class="form-control border-success" value="@nombreAlmacen" readonly />
+            </div>
+        </div>*@
+
+                    <!-- Columna izquierda -->
+                    <div class="row mb-1">
+                        <div class="col-lg-8">
+                            <div class="row g-3 align-items-center mt-2">
+                                <div class="col-lg-8 mb-3">
+                                    <label for="OpEmpacado" class="form-label">Operario Empacado</label>
+                                    <input type="text" id="OpEmpacado" name="Det13[0].Operario" class="form-control border-success" value="@ViewBag.OpRegistro" readonly />
+                                </div>
+                            </div>
+                            <div class="row g-3 align-items-center">
+                                <div class="col-lg-4">
+                                    <label for="Cajas" class="form-label">Cajas</label>
+                                    @Html.EditorFor(model => model.Cajas, new { htmlAttributes = new { @class = "form-control border-success", @type = "number" } })
+                                </div>
+                                <div class="col-lg-4">
+                                    <label for="NroMesa" class="form-label">Nro Mesa</label>
+                                    @Html.EditorFor(model => model.NroMesa, new { htmlAttributes = new { @class = "form-control border-success", @type = "number" } })
+                                </div>
+                                <div class="col-lg-4">
+                                    <label for="AlmProcedencia" class="form-label">Alm Procedencia</label>
+                                    @{
+                                        var nombreAlmacen = "";
+                                        if ((Model.LugarDestino == "Centro" || Model.LugarDestino == "Arriola") && !string.IsNullOrEmpty(Model.AlmProcedencia))
+                                        {
+                                            nombreAlmacen = Model.AlmProcedencia == "16" ? "Almacén Nro 5" : "Almacén Nro 6";
+                                        }
+                                    }
+                                    <input type="text" class="form-control border-success" value="@nombreAlmacen" readonly />
+                                </div>
+                            </div>
                         </div>
 
-                    </div>
-
-                    <div class="form-group row mt-4 ml-1">
-                        <label for="FechaEmpacado" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">Cajas:</label>
-                        <div class="col-lg-2">
-                            @Html.EditorFor(model => model.Cajas, new { htmlAttributes = new { @class = "form-control border-success", @type = "number" } })
-                        </div>
-
-                        <label for="HoraEmpacado" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">NroMesa:</label>
-                        <div class="col-lg-2">
-                            @Html.EditorFor(model => model.NroMesa, new { htmlAttributes = new { @class = "form-control border-success", @type = "number" } })
-                        </div>
-                        <label for="AlmProcedencia" class="col-sm-2 bg-cobefar text-white text-center py-2 px-2 col-form-label font-weight-bold font-18">Alm Procedencia:</label>
-                        <div class="col-lg-2">
-                            @{
-                                var nombreAlmacen = "";
-                                if ((Model.LugarDestino == "Centro" || Model.LugarDestino == "Arriola") && !string.IsNullOrEmpty(Model.AlmProcedencia))
-                                {
-                                    nombreAlmacen = Model.AlmProcedencia == "16" ? "Almacén Nro 5" : "Almacén Nro 6";
-                                }
-                            }
-                            <input type="text" class="form-control border-success" value="@nombreAlmacen" readonly />
-                        </div>
+                        <!-- Columna derecha -->
+                        @if (Model.Det5 != null && Model.Det5.Count > 0 && Model.LugarDestino == "PROVINCIA")
+                        {
+                            <div class="col-lg-4">
+                                <div class="card shadow-sm">
+                                    <div class="card-header bg-success text-white">
+                                        Información de Regalos
+                                    </div>
+                                    <div class="card-body p-2">
+                                        <table class="table table-sm mb-0">
+                                            <thead>
+                                                <tr>
+                                                    <th>CATEGORIA</th>
+                                                    <th>TIPO</th>
+                                                    <th>CANTIDAD</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var item in Model.Det5)
+                                                {
+                                                    <tr>
+                                                        <td>@item.RegCate</td>
+                                                        <td>@item.RegTipo</td>
+                                                        <td>@item.RegCant</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        }
                     </div>
 
                     <div class="form-group row ml-1">
