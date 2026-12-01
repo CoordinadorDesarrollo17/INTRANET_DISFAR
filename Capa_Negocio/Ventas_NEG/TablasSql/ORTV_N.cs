@@ -117,7 +117,9 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
         private void ValidarTicketGeneral(ORTV_E ticket)
         {
             Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N oclrN = new Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N();
-            var regalo = oclrN.buscarClienteRegalo(ticket.CardCode);
+
+            //var regalo = oclrN.buscarClienteRegalo(ticket.CardCode);
+
             if (ticket.Det2 == null || !ticket.Det2.Any()) throw new Exception("No puede registrar con detalles vacíos.");
             if (string.IsNullOrWhiteSpace(ticket.FechaSapTicket)) throw new Exception("No eligió la fecha del ticket.");
             if (ticket.DocNum <= 0) throw new Exception("No seleccionó un número de ticket.");
@@ -135,14 +137,15 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
             if (ticket.MontoFinal <= 0) { throw new Exception("No se puede registrar un monto final en cero o negativo."); }
             if (string.IsNullOrEmpty(ticket.TiempoEntrega.ToString()) || ticket.TiempoEntrega == null) { throw new Exception("Debe llenar el tiempo de entrega."); }
             //if (!string.IsNullOrEmpty(ticket.Zona) /*&& ticket.Zona.Equals("AGENCIA")*/ && !ticket.LugarDestino.Equals("EXTERNO")) { throw new Exception("Debe seleccionar Lugar destino Externo"); }
+            
             // Busca el regalo correspondiente en la lista de regalos del cliente
-            var regaloCliente = regalo.Det.FirstOrDefault(r => r.IdReg == ticket.Det5[0].IdReg);
+            //var regaloCliente = regalo.Det.FirstOrDefault(r => r.IdReg == ticket.Det5[0].IdReg);
 
             // Verifica si existe y compara la cantidad
-            if (regaloCliente != null && ticket.Det5[0].RegCant > regaloCliente.Cantidad)
-            {
-                throw new Exception("La cantidad solicitada supera el stock disponible del regalo.");
-            }
+            //if (regaloCliente != null && ticket.Det5[0].RegCant > regaloCliente.Cantidad)
+            //{
+            //    throw new Exception("La cantidad solicitada supera el stock disponible del regalo.");
+            //}
         }
         private void ValidarPersona(ORTV_E ticket)
         {
