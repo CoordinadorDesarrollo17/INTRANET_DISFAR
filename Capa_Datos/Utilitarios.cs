@@ -43,13 +43,13 @@ namespace Capa_Datos
             this.schemaHana = "\"B1H_DISFAR\".";
 
 
-            this.BDsql = Environment.GetEnvironmentVariable("NOMBRE_BD_PRINCIPAL_DISFAR", EnvironmentVariableTarget.Machine);
-            this.cadSql = Environment.GetEnvironmentVariable("PROYECTO_INTRANET_DISFAR", EnvironmentVariableTarget.Machine);
-            this.cadSql2 = Environment.GetEnvironmentVariable("BD_Operaciones_DISFAR", EnvironmentVariableTarget.Machine);
-            CadSql3 = Environment.GetEnvironmentVariable("BD_DT_DISFAR", EnvironmentVariableTarget.Machine);
-            CadSql4 = Environment.GetEnvironmentVariable("BD_DOCUMENTOS_REGULATORIOS_DISFAR", EnvironmentVariableTarget.Machine);
+            this.BDsql = "INTRANET_DISFAR";//Environment.GetEnvironmentVariable("NOMBRE_BD_PRINCIPAL", EnvironmentVariableTarget.Machine);
+            this.cadSql = "Server=TI-2;user id=sa;password=TICOBE@R789;database=INTRANET_DISFAR;Max Pool Size=10024;Pooling=true;"; //Environment.GetEnvironmentVariable("PROYECTO_INTRANET", EnvironmentVariableTarget.Machine);
+            this.cadSql2 = "";//Environment.GetEnvironmentVariable("BD_Operaciones", EnvironmentVariableTarget.Machine);
+            CadSql3 = ""; //Environment.GetEnvironmentVariable("BD_DT", EnvironmentVariableTarget.Machine);
+            CadSql4 = ""; //Environment.GetEnvironmentVariable("BD_DOCUMENTOS_REGULATORIOS", EnvironmentVariableTarget.Machine);
             this.serverSophos = Environment.GetEnvironmentVariable("SOPHOS", EnvironmentVariableTarget.Machine);
-                                             
+
             // CORREO 
             this.Smtp = "smtp.gmail.com";
             this.CodigoSmtp = 25;

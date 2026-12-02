@@ -336,10 +336,10 @@ function clienteRegalos() {
 function muestraCampo() {
 
     if ($("#LugarDestino").val() == 'RECOJO') {
-        $('#divNombrePer').hide();
-        $('#divTelfPer').hide();
-        $('#divTipoDocPer').hide();
-        $('#divDocPer').hide();
+        $('#divNombrePer').show();
+        $('#divTelfPer').show();
+        $('#divTipoDocPer').show();
+        $('#divDocPer').show();
     } else {
         $('#divNombrePer').show();
         $('#divTelfPer').show();
@@ -348,17 +348,16 @@ function muestraCampo() {
     }
 
     if ($("#LugarDestino").val() == 'PROVINCIA') {
-        $("#CamposAgDom").show(); $("#CamposAgencia").show();  $("#Zona").val("EXTERNO")
+        $("#CamposAgDom").show(); $("#CamposAgencia").show(); $("#Zona").val("EXTERNO");
     }
     else if ($("#LugarDestino").val() == 'DOMICILIO') {
-        $("#Agencia").val(""); $("#EnvioAgencia").val(""); 
+        $("#Agencia").val(""); $("#EnvioAgencia").val("");
         $("#CamposAgDom").show(); $("#CamposAgencia").hide();
         var zonaDefault = $("#DirDestino option:selected").attr("Zona") || "";
         $("#Zona").val(zonaDefault);
     }
     else {
-        $("#Agencia").val(""); $("#EnvioAgencia").val("");$("#Referencia").val("");$("#DirDestino").val("");$("#CamposAgDom").hide(); $("#DirDestino").val(""); $("#DirDestino2").val(""); $("#Ubigeo").val(""); $("#Calle").val(""); $("#Distrito").val(""); $("#Provincia").val(""); $("#Departamento").val(""); $("#Ubigeo2").val(""); $("#Calle2").val(""); $("#Distrito2").val(""); $("#Provincia2").val(""); $("#Departamento2").val("");
-
+        $("#Agencia").val(""); $("#EnvioAgencia").val(""); $("#Referencia").val(""); $("#DirDestino").val(""); $("#CamposAgDom").hide(); $("#DirDestino").val(""); $("#DirDestino2").val(""); $("#Ubigeo").val(""); $("#Calle").val(""); $("#Distrito").val(""); $("#Provincia").val(""); $("#Departamento").val(""); $("#Ubigeo2").val(""); $("#Calle2").val(""); $("#Distrito2").val(""); $("#Provincia2").val(""); $("#Departamento2").val("");
     }
 }
 //Solo se puede accionar cuando colocamos Agencia Courier y Modo envio (oficina de agencia)
@@ -444,7 +443,7 @@ function validacionCliente(estado) {
 /*********************************** */
 //Funcion unica para pedidos online
 function verificarClientePO() {
-    let tipo = `@Request["Tipo"]`;
+    let tipo = window.tipoTicket || '';
 
     if (tipo == 'PedidoOnline') {
         let clienteCorrecto = 1;

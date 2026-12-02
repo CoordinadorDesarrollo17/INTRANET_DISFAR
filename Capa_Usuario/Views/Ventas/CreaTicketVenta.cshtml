@@ -33,6 +33,23 @@
         }
 </style>
 <script>
+    window.tipoTicket = '@(Request["Tipo"] ?? "")';
+</script>
+
+<script>
+    $(document).ready(function () {
+        function mostrarCamposPersonaRecojo() {
+            if ($("#LugarDestino").val() === "RECOJO") {
+                $("#divNombrePer, #divTelfPer, #divTipoDocPer, #divDocPer").css("display", "block");
+            }
+        }
+
+        $("#LugarDestino").on("change", mostrarCamposPersonaRecojo);
+        // También al hacer clic en la pestaña Especificaciones de Recojo
+        $("#nav-especif-recojo-tab").on("click", mostrarCamposPersonaRecojo);
+    });
+</script>
+<script>
     window.hayReclamos = false;
     $(document).ready(function () {
         //verifica los datos del ticket apenas carga la pagina
@@ -176,31 +193,30 @@
     function validarTabDetPedido() {
         let arrCampos = [];
 
-        if ($('#LugarDestino').val() == 'RECOJO') {
+        if ($('#LugarDestino').val() == 'Arriola' || $('#LugarDestino').val() == 'Centro') {
             arrCampos.push(true);
+            $('#NombrePer').removeClass('bg-danger text-white');
+            $('#TelfPer').removeClass('bg-danger text-white');
+            $('#DocPer').removeClass('bg-danger text-white');
+            $('#TipoDocPer').removeClass('bg-danger');
+            $('#TipoDocPer').addClass('bg-cobefar');
+        } else {
+            // Ahora valida Nombres, Teléfono, Tipo de Doc y Nro Doc también para RECOJO
+            arrCampos.push(determinarCamposTab('NombrePer', 'txt', 'Ingresar Nombres'));
+            arrCampos.push(determinarCamposTab('TelfPer', 'txt', 'Ingresar Teléfono'));
+            arrCampos.push(determinarCamposTab('TipoDocPer', 'select', 'Seleccionar Tipo de Doc'));
+            arrCampos.push(determinarCamposTab('DocPer', 'txt', 'Ingresar Nro Doc'));
         }
-        else { 
-            if ($('#LugarDestino').val() == 'Arriola' || $('#LugarDestino').val() == 'Centro') {
-                arrCampos.push(true);
-                $('#NombrePer').removeClass('bg-danger text-white');
-                $('#TelfPer').removeClass('bg-danger text-white');
-                $('#DocPer').removeClass('bg-danger text-white');
-                $('#TipoDocPer').removeClass('bg-danger');
-                $('#TipoDocPer').addClass('bg-cobefar');
-            } else {
-                arrCampos.push(determinarCamposTab('NombrePer', 'txt', 'Ingresar Nombres'));                          // Nombres
-                arrCampos.push(determinarCamposTab('TelfPer', 'txt', 'Ingresar Teléfono'));                                 // Teléfono
-                arrCampos.push(determinarCamposTab('TipoDocPer', 'select', 'Seleccionar Tipo de Doc'));          // Tipo de Doc
-                arrCampos.push(determinarCamposTab('DocPer', 'txt', 'Ingresar Nro Doc'));                                 // Nro Doc
-            }
 
-            if (!arrCampos.includes(true)) {
-                if ($('#LugarDestino').val() == "") { Swal.fire('Por favor seleccione LugarDestino'); }
-                else { Swal.fire('Por favor llenar los campos sombreados de color rojo en Datos Pedido'); }
+        if (!arrCampos.includes(true)) {
+            if ($('#LugarDestino').val() == "") {
+                Swal.fire('Por favor seleccione LugarDestino');
+            } else {
+                Swal.fire('Por favor llenar los campos sombreados de color rojo en Datos Pedido');
             }
         }
+
         habilitarPestana('nav-det-pedidos-tab', 'div_det-pedidos', arrCampos);
-        //}
     }
 
     function validarNroDoc(id, valorIngresado, cantidadCaracteres) {
