@@ -23,13 +23,23 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             string fil = "";
             if (filtro != null)
             {
-                if (filtro.Id != 0) { fil += $" AND Id = {filtro.Id}"; }
-                if (filtro.Categoria != null) { fil += " and Categoria like'%" + filtro.Categoria + "%'"; }
-                if (filtro.Tipo != null) { fil += " and Tipo like'" + filtro.Tipo + "%'"; }
-                if (filtro.Estado != null) { fil += " and Estado  = '" + filtro.Estado + "'"; }
+                if (filtro.Id != 0) { fil += $" AND reg.Id = {filtro.Id}"; }
+                if (filtro.Categoria != null) { fil += " and reg.Categoria like'%" + filtro.Categoria + "%'"; }
+                if (filtro.Tipo != null) { fil += " and reg.Tipo like'" + filtro.Tipo + "%'"; }
+                if (filtro.Estado != null) { fil += " and reg.Estado  = '" + filtro.Estado + "'"; }
             }
-            string query = "SELECT top 50 Id,Categoria,Tipo,Estado,StockTotal,StockDisp,StockComp,OpRegistro,FechaRegistro,HoraRegistro FROM" +
-                " vt.OREG where Id>0 " + fil + " order by Id desc";
+            //string query = "SELECT top 50 Id,Categoria,Tipo,Estado,StockTotal,StockDisp,StockComp,OpRegistro,FechaRegistro,HoraRegistro FROM" +
+            //    " vt.OREG where Id>0 " + fil + " order by Id desc";
+
+            string query = $@"
+                SELECT  reg.Id,reg.Categoria,reg.Tipo,reg.Estado,reg.StockTotal,reg.StockDisp,reg.StockComp,reg.OpRegistro,reg.FechaRegistro,reg.HoraRegistro, ISNULL(SUM(cli.Cantidad), 0) AS StockAsignado
+                FROM vt.OREG AS reg  
+                LEFT JOIN vt.CLR1 AS cli ON cli.IdReg = reg.Id AND cli.Cantidad >0
+                where reg.Id > 0  {fil}
+                GROUP BY reg.Id,reg.Categoria,reg.Tipo,reg.Estado,reg.StockTotal,reg.StockDisp,reg.StockComp,reg.OpRegistro,reg.FechaRegistro,reg.HoraRegistro 
+                order by Id desc
+            ";
+
             try
             {
                 SqlDataReader dr = db.ExecuteReaderNoSp(query);
@@ -46,6 +56,9 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                     if (!dr.IsDBNull(7)) { o.OpRegistro = dr.GetString(7); }
                     if (!dr.IsDBNull(8)) { o.FechaRegistro = dr.GetDateTime(8).ToString("yyyy-MM-dd"); }
                     if (!dr.IsDBNull(9)) { o.HoraRegistro = dr.GetTimeSpan(9).ToString(); }
+
+                    if (!dr.IsDBNull(10)) { o.StockAsignado = dr.GetDecimal(10); }
+
                     lista.Add(o);
                 }
                 dr.Close();
@@ -432,6 +445,86 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             }
         }
 
+
+        //EDITAR TOTAL
+        public void ActualizarStockRegalo(OREG_E regalo, decimal nuevoStockTotal, decimal nuevoStockDisponible, decimal incremento, string nombreUsuario)
+        {
+            using (SqlConnection cn = new SqlConnection(uti.cadSql))
+            {
+                cn.Open();
+
+                SqlTransaction transaction = cn.BeginTransaction();
+
+                try
+                {
+                    string sqlUpdate = @"
+                    UPDATE vt.OREG
+                    SET
+                        StockTotal = @StockTotal,
+                        StockDisp = @StockDisp
+                    WHERE Id = @Id";
+
+                    SqlCommand cmdUpdate = new SqlCommand(sqlUpdate, cn, transaction);
+
+                    cmdUpdate.Parameters.AddWithValue("@Id", regalo.Id);
+                    cmdUpdate.Parameters.AddWithValue("@StockTotal", nuevoStockTotal);
+                    cmdUpdate.Parameters.AddWithValue("@StockDisp", nuevoStockDisponible);
+
+                    cmdUpdate.ExecuteNonQuery();
+
+
+                    // INSERT KARDEX
+                    string sqlInsert = @"
+                        INSERT INTO vt.OTRC
+                        (
+                            IdReg,
+                            RegName,
+                            CardCode,
+                            CardName,
+                            Sentido,
+                            Detalle,
+                            Cantidad,
+                            Imputado,
+                            Operario,
+                            FechaRegistro,
+                            HoraRegistro
+                        )
+                        VALUES
+                        (
+                            @IdReg,
+                            @RegName,
+                            null,
+                            null,
+                            'Entrada',
+                            'Agregar stock',
+                            @Cantidad,
+                            0,
+                            @Operario,
+                            @FechaRegistro,
+                            @HoraRegistro
+                        )";
+
+                    SqlCommand cmdInsert = new SqlCommand(sqlInsert, cn, transaction);
+
+                    cmdInsert.Parameters.AddWithValue("@IdReg", regalo.Id);
+                    cmdInsert.Parameters.AddWithValue("@RegName", regalo.Categoria + " " + regalo.Tipo);
+                    cmdInsert.Parameters.AddWithValue("@Cantidad", incremento);
+                    cmdInsert.Parameters.AddWithValue("@Operario", nombreUsuario);
+                    cmdInsert.Parameters.AddWithValue("@FechaRegistro", DateTime.Now.Date);
+                    cmdInsert.Parameters.AddWithValue("@HoraRegistro", DateTime.Now.TimeOfDay);
+
+
+                    cmdInsert.ExecuteNonQuery();
+
+                    transaction.Commit();
+                }
+                catch
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            }
+        }
 
     }
 }

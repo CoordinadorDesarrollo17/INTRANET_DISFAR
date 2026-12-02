@@ -63,7 +63,9 @@
                         </th>
                         <th class="text-center border-end"> Stock Total</th>
                         <th class="text-center border-end"> Disponible</th>
+                        <th class="text-center border-end"> Asignado</th>
                         <th class="text-center border-end"> Comprometido</th>
+                        <th class="text-center"></th>
                         <th class="text-center"></th>
                         <th class="text-center"></th>
                         <th class="text-center"></th>
@@ -87,12 +89,29 @@
                             </td>
                             <td class="text-center border-end">@Html.DisplayFor(modelItem => item.StockTotal)</td>
                             <td class="text-center border-end">@Html.DisplayFor(modelItem => item.StockDisp)</td>
+                            <td class="text-center border-end">@Html.DisplayFor(modelItem => item.StockAsignado)</td>
                             <td class="text-center border-end">@Html.DisplayFor(modelItem => item.StockComp)</td>
+
                             <td class="text-center border-end">
-                                <a href="@Url.Action("GestionarStock", "Ventas", new { id = item.Id })" class="btn btn-sm btn-outline-secondary" title="Administrar stock">
-                                    <i class="bi bi-box-seam"></i>
-                                </a>
+                                    <a href="@Url.Action("GestionarStock", "Ventas", new { id = item.Id })" class="btn btn-sm btn-outline-secondary" title="Administrar stock">
+                                        <i class="bi bi-box-seam"></i>
+                                    </a>
+                             </td>
+
+                            <td class="text-center border-end">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        title="Administrar stock"
+                                        onclick="abrirModalStock(
+                                           @item.Id,
+                                           @item.StockTotal,
+                                           @item.StockDisp,
+                                           @item.StockComp
+                                       )">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
                             </td>
+
                             <td class="text-center border-end">
                                 <a href="@Url.Action("TransaccionesRegalo", "Ventas", new { id = item.Id })" class="btn btn-sm btn-outline-dark" title="Transacciones">
                                     <i class="bi bi-arrow-left-right"></i>
@@ -169,6 +188,86 @@
         </div>
     </div>
 </div>
+
+<!--Modal de editar stock-->
+<div class="modal fade" id="modalAdministrarStock" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header bg-cobefar-degradado-1">
+                <h5 class="modal-title text-light">
+                    Administrar Stock
+                </h5>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal">
+                </button>
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="stockId" />
+
+                <div class="mb-3">
+                    <label class="form-label">Stock Total Actual</label>
+                    <input type="number"
+                           id="stockTotalActual"
+                           class="form-control"
+                           readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Stock Disponible Actual</label>
+                    <input type="number"
+                           id="stockDisponibleActual"
+                           class="form-control"
+                           readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Stock Comprometido</label>
+                    <input type="number"
+                           id="stockComprometido"
+                           class="form-control"
+                           readonly />
+                </div>
+
+                <hr />
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Nuevo Stock Total
+                    </label>
+
+                    <input type="number"
+                           id="nuevoStockTotal"
+                           class="form-control border-success" />
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Cancelar
+                </button>
+
+                <button type="button"
+                        class="btn btn-success"
+                        onclick="editarStock()">
+                    <i class="bi bi-check-lg"></i>
+                    Guardar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
     function validarEnviarFormulario() {
@@ -445,6 +544,85 @@
                     confirmButtonText: 'OK',
                     customClass: { confirmButton: 'btn btn-danger' }
                 });
+            }
+        });
+    }
+
+    //EDITAR STOCK MODAL
+    function abrirModalStock(id, stockTotal, stockDisponible, stockComprometido) {
+
+        $("#stockId").val(id);
+
+        $("#stockTotalActual").val(stockTotal);
+        $("#stockDisponibleActual").val(stockDisponible);
+        $("#stockComprometido").val(stockComprometido);
+
+        $("#nuevoStockTotal").val(stockTotal);
+
+        const modal = new bootstrap.Modal(
+            document.getElementById('modalAdministrarStock')
+        );
+
+        modal.show();
+    }
+
+    function editarStock() {
+
+        const id = $("#stockId").val();
+
+        const stockActual =
+            parseInt($("#stockTotalActual").val());
+
+        const nuevoStock =
+            parseInt($("#nuevoStockTotal").val());
+
+        if (isNaN(nuevoStock)) {
+
+            Swal.fire({
+                icon: 'warning',
+                title: 'Ingrese un stock válido'
+            });
+
+            return;
+        }
+
+        if (nuevoStock <= stockActual) {
+
+            Swal.fire({
+                icon: 'warning',
+                title: 'Stock inválido',
+                text: 'El nuevo stock debe ser mayor al stock actual.'
+            });
+
+            return;
+        }
+
+        $.ajax({
+            url: '/Ventas/EditarStockRegalo',
+            type: 'POST',
+            data: {
+                id: id,
+                nuevoStock: nuevoStock
+            },
+            success: function (response) {
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Stock actualizado'
+                }).then(() => {
+
+                    location.reload();
+
+                });
+            },
+            error: function (xhr) {
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: xhr.responseText
+                });
+
             }
         });
     }

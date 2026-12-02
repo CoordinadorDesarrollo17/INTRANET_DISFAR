@@ -18,6 +18,6 @@ namespace Capa_Entidad.Ventas_ENT.TablasSql
         public string OpRegistro { get; set; }
         public string FechaRegistro { get; set; }
         public string HoraRegistro { get; set; }
-
+        public decimal StockAsignado { get; set; }
     }
 }

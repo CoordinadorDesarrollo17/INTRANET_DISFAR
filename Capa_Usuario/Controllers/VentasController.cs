@@ -4245,5 +4245,31 @@ namespace Capa_Usuario.Controllers
             }
         }
 
+
+        //Editar stock
+        [HttpPost]
+        public JsonResult EditarStockRegalo(int id, decimal nuevoStock)
+        {
+            try
+            {
+                OREG_N negocio = new OREG_N();
+                Usuario_E user = (Usuario_E)Session["UsuarioId"];
+
+                negocio.EditarStockRegalo(id, nuevoStock, user);
+
+                return Json(new { ok = true });
+            }
+            catch (Exception ex)
+            {
+                Response.StatusCode = 400;
+
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = ex.Message
+                });
+            }
+        }
+
     }
 }

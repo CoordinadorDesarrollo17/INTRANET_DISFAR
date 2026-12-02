@@ -1,4 +1,5 @@
 ﻿using Capa_Datos.Ventas_DAO.TablasSql;
+using Capa_Entidad.Seguridad_ENT;
 using Capa_Entidad.Ventas_ENT;
 using Capa_Entidad.Ventas_ENT.TablasSql;
 using System;
@@ -69,6 +70,29 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
         {
             OREG_E obj = buscarRegalo(id);
             if (obj.Estado == "Activo") { throw new Exception("Solo se puede revertir si el estado es Inactivo"); }
+        }
+
+        //EDITAR TOTAL
+        public void EditarStockRegalo(int id, decimal nuevoStock, Usuario_E user = null)
+        {
+            OREG_E regalo = buscarRegalo(id);
+
+            if (regalo == null)
+                throw new Exception("No se encontró el regalo.");
+
+            if (nuevoStock <= regalo.StockTotal)
+                throw new Exception("El nuevo stock debe ser mayor al stock actual.");
+
+            decimal incremento = nuevoStock - regalo.StockTotal;
+
+            decimal nuevoDisponible = regalo.StockDisp + incremento;
+
+            string usuario = user.Nombres + " " + user.Apellidos;
+
+            oregD.ActualizarStockRegalo(
+                regalo,
+                nuevoStock,
+                nuevoDisponible, incremento, usuario);
         }
 
     }
