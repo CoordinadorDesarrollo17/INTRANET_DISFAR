@@ -229,29 +229,34 @@
 
         @if (Model.Det5 != null && Model.Det5.Count >= 1)
         {
-            if (Model.Det5[0].IdReg > 0)
+            foreach (var regalo in Model.Det5)
             {
-                string fondoReg = "";
-                if (Model.Det5[0].RegTipo.ToLower() == "a") { fondoReg = "#C8E3F3"; }
-                else if (Model.Det5[0].RegTipo.ToLower() == "b") { fondoReg = "#F2F526"; }
-                else if (Model.Det5[0].RegTipo.ToLower() == "c") { fondoReg = "#F1EFDD"; }
-                else if (Model.Det5[0].RegTipo.ToLower() == "d") { fondoReg = "#D6B581"; }
-                else if (Model.Det5[0].RegTipo.ToLower() == "e") { fondoReg = "skyblue"; }
-                <tr style="background:@fondoReg">
-                    <td>
-                        <strong>Regalo</strong>
-                    <td>
-                        @if (Model.Det5[0].IdReg == 16)
-                        {
-                            @(Math.Round(Model.Det5[0].RegCant, 0) + " " + Model.Det5[0].RegCate + " (X 6 UND)")
-                        }
-                        else
-                        {
-                            @(Math.Round(Model.Det5[0].RegCant, 0) + " " + Model.Det5[0].RegCate + " " + Model.Det5[0].RegTipo)
-                        }
-                    </td>
+                if (regalo.IdReg > 0)
+                {
+                    string fondoReg = "";
 
-                </tr>
+                    if (regalo.RegTipo.ToLower() == "a") { fondoReg = "#C8E3F3"; }
+                    else if (regalo.RegTipo.ToLower() == "b") { fondoReg = "#F2F526"; }
+                    else if (regalo.RegTipo.ToLower() == "c") { fondoReg = "#F1EFDD"; }
+                    else if (regalo.RegTipo.ToLower() == "d") { fondoReg = "#D6B581"; }
+                    else if (regalo.RegTipo.ToLower() == "e") { fondoReg = "skyblue"; }
+
+                    <tr style="background:@fondoReg">
+                        <td>
+                            <strong>Regalo</strong>
+                        </td>
+                        <td>
+                            @if (regalo.IdReg == 16)
+                            {
+                                @(Math.Round(regalo.RegCant, 0) + " " + regalo.RegCate + " (X 6 UND)")
+                            }
+                            else
+                            {
+                                @(Math.Round(regalo.RegCant, 0) + " " + regalo.RegCate + " " + regalo.RegTipo)
+                            }
+                        </td>
+                    </tr>
+                }
             }
         }
     </table>

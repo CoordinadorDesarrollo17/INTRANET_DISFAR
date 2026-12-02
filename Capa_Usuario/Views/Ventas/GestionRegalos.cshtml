@@ -42,7 +42,7 @@
 
 <form name="filterForm" id="filterForm">
 
-   
+
 
     <div class="bg-white px-3 py-3 align-items-center">
         <div class="table-responsive">
@@ -196,7 +196,8 @@
         if (!$.fn.DataTable.isDataTable('tbl_ListadoRegalos')) {
             inicializarDataTable('tbl_ListadoRegalos', 20, true, false); // El tercer parámetro indica que no hay ordenamiento
         }
-    }); function filtrar() {
+    });
+    function filtrar() {
         var object = $("#filterForm").serialize();
         $(location).attr('href', "/Ventas/GestionRegalos?" + object);
     }
@@ -309,12 +310,24 @@
                         'estadoRegalo': estadoRegalo
                     }
                 }).done(function (response) {
-                    if (response.Mensaje !== "") {
-                        Swal.fire(response.Mensaje);
-                    } else {
-                        const params = `fechaTicketDesde=${fechaTicketDesde}&fechaTicketHasta=${fechaTicketHasta}&estadoTicket=${estadoTicket}&estadoRegalo=${estadoRegalo}`;
-                        window.open(`/Ventas/ExporteReporteGeneralTicketsRegalos?${params}`, '_blank', 'noopener, noreferrer');
+
+                    if (response.Titulo && response.Titulo !== "") {
+                        Swal.fire(response.Titulo);
                     }
+                    else {
+
+                        const params = new URLSearchParams({
+                            fechaTicketDesde,
+                            fechaTicketHasta,
+                            estadoTicket,
+                            estadoRegalo
+                        });
+
+                        window.location.href =
+                            '/Ventas/ExporteReporteGeneralTicketsRegalos?' +
+                            params.toString();
+                    }
+
                 }).fail(function (jqXHR, textStatus, errorThrown) {
                     console.log(jqXHR.status + textStatus + errorThrown);
                 });

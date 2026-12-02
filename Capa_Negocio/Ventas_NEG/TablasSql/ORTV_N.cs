@@ -24,6 +24,7 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
 {
     public class ORTV_N
     {
+        readonly Utilitarios uti = new Utilitarios();
         ORTV_D tkD = new ORTV_D();
         CC_ORTV_D ccTicket = new CC_ORTV_D();
         public object t { get; private set; }
@@ -103,10 +104,10 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
                 // Validaciones vinculados
                 ValidarVinculados(ticket);
                 // Validación de regalos (Det5)
-                if (IdRol == 0)
-                {
-                    ValidarRegalos(ticket);
-                }
+                //if (IdRol == 0)
+                //{
+                //    ValidarRegalos(ticket);
+                //}
             }
             catch (Exception ex)
             {
@@ -116,7 +117,9 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
         private void ValidarTicketGeneral(ORTV_E ticket)
         {
             Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N oclrN = new Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N();
-            var regalo = oclrN.buscarClienteRegalo(ticket.CardCode);
+
+            //var regalo = oclrN.buscarClienteRegalo(ticket.CardCode);
+
             if (ticket.Det2 == null || !ticket.Det2.Any()) throw new Exception("No puede registrar con detalles vacíos.");
             if (string.IsNullOrWhiteSpace(ticket.FechaSapTicket)) throw new Exception("No eligió la fecha del ticket.");
             if (ticket.DocNum <= 0) throw new Exception("No seleccionó un número de ticket.");
@@ -134,14 +137,15 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
             if (ticket.MontoFinal <= 0) { throw new Exception("No se puede registrar un monto final en cero o negativo."); }
             if (string.IsNullOrEmpty(ticket.TiempoEntrega.ToString()) || ticket.TiempoEntrega == null) { throw new Exception("Debe llenar el tiempo de entrega."); }
             //if (!string.IsNullOrEmpty(ticket.Zona) /*&& ticket.Zona.Equals("AGENCIA")*/ && !ticket.LugarDestino.Equals("EXTERNO")) { throw new Exception("Debe seleccionar Lugar destino Externo"); }
+            
             // Busca el regalo correspondiente en la lista de regalos del cliente
-            var regaloCliente = regalo.Det.FirstOrDefault(r => r.IdReg == ticket.Det5[0].IdReg);
+            //var regaloCliente = regalo.Det.FirstOrDefault(r => r.IdReg == ticket.Det5[0].IdReg);
 
             // Verifica si existe y compara la cantidad
-            if (regaloCliente != null && ticket.Det5[0].RegCant > regaloCliente.Cantidad)
-            {
-                throw new Exception("La cantidad solicitada supera el stock disponible del regalo.");
-            }
+            //if (regaloCliente != null && ticket.Det5[0].RegCant > regaloCliente.Cantidad)
+            //{
+            //    throw new Exception("La cantidad solicitada supera el stock disponible del regalo.");
+            //}
         }
         private void ValidarPersona(ORTV_E ticket)
         {
@@ -1024,6 +1028,43 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
         public string ActualizarFechaSapTicket(int docNum, DateTime fecha)
         {
             return tkD.ActualizarFechaSapTicket(docNum, fecha);
+        }
+
+
+        //REGALOS
+        public void CalcularRegalosxCliente(ORTV_E ticket)
+        {
+            ORTV_D ortv = new ORTV_D();
+
+            ticket.Det5 = tkD.RetornarRegaloxCliente(ticket.CardCode);
+
+            if (ticket.Det5 != null && ticket.Det5.Any() && ticket.Det5[0].RegCant > 0)
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    using (SqlTransaction tran = cn.BeginTransaction())
+                    {
+                        try
+                        {
+                            ortv.ProcesarCompromisosStock(ticket, tran);
+
+                            foreach (var det5 in ticket.Det5)
+                            {
+                                tkD.InsertarRegalo(ticket.DocEntry, det5, tran);
+                            }
+
+                            tran.Commit();
+                        }
+                        catch
+                        {
+                            tran.Rollback();
+                            throw;
+                        }
+                    }
+                }
+            }
         }
     }
 }

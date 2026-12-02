@@ -889,7 +889,7 @@
                             </div>
                         </div>
 
-                        <div class="col-lg-3">
+                        @*<div class="col-lg-3">
                             <label for="IdReg" class="text-dark form-label font-weight-bold font-18">Regalo:</label>
                             <input class="form-control border-success" value="@regalo" readonly />
                         </div>
@@ -903,8 +903,9 @@
 
                         <input type="hidden" id="LineaRegalo" name="Det5[0].Linea" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].Linea); }" readonly />
                         <input type="hidden" id="RegCate" name="Det5[0].RegCate" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegCate); }" readonly />
-                        <input type="hidden" id="RegTipo" name="Det5[0].RegTipo" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegTipo); }" readonly />
-                    </div><!-- FIN ROW -->
+                        <input type="hidden" id="RegTipo" name="Det5[0].RegTipo" value="@if (Model.Det5 != null && Model.Det5.Count >= 1) { Write(Model.Det5[0].RegTipo); }" readonly />*@
+                    
+                     </div><!-- FIN ROW -->
 
                     @if (Model.Det4 != null && Model.Det4.Count >= 1)
                     {

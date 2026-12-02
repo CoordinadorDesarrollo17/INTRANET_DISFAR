@@ -241,5 +241,139 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
             return r;
         }
 
+        public bool ValidarEstadoRegalo(int? idReg)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = "SELECT Estado FROM vt.OREG WHERE Id = @IdReg";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@IdReg", idReg);
+
+                        object resultado = cmd.ExecuteScalar();
+
+                        return resultado != null &&
+                               resultado != DBNull.Value &&
+                               resultado.ToString().Equals("Activo", StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+
+        public bool EliminarClienteRegalo(string cardCode)
+        {
+            using (SqlConnection cn = new SqlConnection(uti.cadSql))
+            {
+                cn.Open();
+
+                using (SqlTransaction transaction = cn.BeginTransaction())
+                {
+                    try
+                    {
+                        // Eliminar detalle
+                        string queryDetalle = @"DELETE FROM vt.CLR1
+                                        WHERE CardCode = @CardCode";
+
+                        using (SqlCommand cmd = new SqlCommand(queryDetalle, cn, transaction))
+                        {
+                            cmd.Parameters.Add("@CardCode", SqlDbType.VarChar).Value = cardCode;
+                            cmd.ExecuteNonQuery();
+                        }
+
+                        // Eliminar cabecera
+                        string queryCabecera = @"DELETE FROM vt.OCLR
+                                         WHERE CardCode = @CardCode";
+
+                        using (SqlCommand cmd = new SqlCommand(queryCabecera, cn, transaction))
+                        {
+                            cmd.Parameters.Add("@CardCode", SqlDbType.VarChar).Value = cardCode;
+
+                            int filasAfectadas = cmd.ExecuteNonQuery();
+
+                            if (filasAfectadas == 0)
+                            {
+                                transaction.Rollback();
+                                return false;
+                            }
+                        }
+
+                        transaction.Commit();
+                        return true;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        return false;
+                    }
+                }
+            }
+        }
+        public bool ValidarMovimientosClienteRegalo(string cardCode)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = @"SELECT COUNT(1)
+                             FROM vt.OTRC
+                             WHERE CardCode = @CardCode";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.Add("@CardCode", SqlDbType.VarChar).Value = cardCode;
+
+                        int existe = Convert.ToInt32(cmd.ExecuteScalar());
+
+                        return existe > 0;
+                    }
+                }
+            }
+            catch
+            {
+                return true; // Ante un error, impedir la eliminación.
+            }
+        }
+
+
+        public int ValidarStockDisponibleRegalo(int? idReg)
+        {
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(uti.cadSql))
+                {
+                    cn.Open();
+
+                    string query = "SELECT StockDisp FROM vt.OREG WHERE Id = @IdReg";
+
+                    using (SqlCommand cmd = new SqlCommand(query, cn))
+                    {
+                        cmd.Parameters.AddWithValue("@IdReg", idReg);
+
+                        object resultado = cmd.ExecuteScalar();
+
+                        return resultado != null && resultado != DBNull.Value
+                            ? Convert.ToInt32(resultado)
+                            : 0;
+                    }
+                }
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+
     }
 }

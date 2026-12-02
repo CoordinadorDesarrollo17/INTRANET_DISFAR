@@ -1489,6 +1489,10 @@ namespace Capa_Usuario.Controllers
                     if (todasvigentes)
                     {
                         DocNum = _ticketN.recibirTicket(DocEntry, t);
+
+                        //Regalos
+                        _ticketN.CalcularRegalosxCliente(t);
+
                         return RedirectToAction("ListadoTicketsRecepcion", new { DocNum = DocNum, Mensaje = "Se ha recibido correctamente", DescargarPDF = 1 });
                     }
                     else
@@ -2768,6 +2772,47 @@ namespace Capa_Usuario.Controllers
                 return resultadoAcceso;
             }
         }
+        [HttpPost]
+        public JsonResult EliminarClienteRegalo(string CardCode)
+        {
+            try
+            {
+                OCLR_N negocio = new OCLR_N();
+                if (negocio.ValidarMovimientosClienteRegalo(CardCode))
+                {
+                    return Json(new
+                    {
+                        ok = false,
+                        mensaje = "No se puede eliminar la asignación de regalos porque el cliente tiene movimientos registrados."
+                    });
+                }
+
+                bool eliminado = negocio.EliminarClienteRegalo(CardCode);
+
+                if (eliminado)
+                {
+                    return Json(new
+                    {
+                        ok = true,
+                        mensaje = "La asignación de regalos fue eliminada correctamente."
+                    });
+                }
+
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = "No se pudo eliminar la asignación de regalos."
+                });
+            }
+            catch
+            {
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = "Ocurrió un error al intentar eliminar la asignación."
+                });
+            }
+        }
         public ActionResult TransaccionesRegalo(int id, int idOperation = 1314)
         {
             var resultadoAcceso = VerificarPermiso(idOperation);
@@ -2799,6 +2844,7 @@ namespace Capa_Usuario.Controllers
                     }
                     var tabla = worksheet.Tables.Add(new ExcelAddressBase(fromRow: 1, fromCol: 1, toRow: transacciones.Count + 1, toColumn: 12), "Transacciones");
                     tabla.ShowHeader = true;
+                    tabla.TableStyle = OfficeOpenXml.Table.TableStyles.Medium2;
                     return File(libro.GetAsByteArray(), excelContentType, "TransaccionesRegalos.xlsx");
                 }
             }
@@ -2907,20 +2953,36 @@ namespace Capa_Usuario.Controllers
         public ActionResult NuevoClienteRegalo(OCLR_E obj, int idOperation = 1316)
         {
             var resultadoAcceso = VerificarPermiso(idOperation);
-            if (resultadoAcceso is HttpStatusCodeResult statusCodeResult && statusCodeResult.StatusCode == 200)
+
+            if (resultadoAcceso is HttpStatusCodeResult statusCodeResult &&
+                statusCodeResult.StatusCode == 200)
             {
                 try
                 {
-                    new Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N().registrarClienteRegalo(obj);
-                    return RedirectToAction("GestionClienteRegalos");
+                    new Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N()
+                        .registrarClienteRegalo(obj);
+
+                    return Json(new
+                    {
+                        ok = true,
+                        mensaje = "Cliente-Regalo registrado correctamente."
+                    });
                 }
                 catch (Exception e)
-                { return RedirectToAction("NuevoClienteRegalo", new { msj = e.Message }); }
+                {
+                    return Json(new
+                    {
+                        ok = false,
+                        mensaje = e.Message
+                    });
+                }
             }
-            else
+
+            return Json(new
             {
-                return resultadoAcceso;
-            }
+                ok = false,
+                mensaje = "No tienes permisos para realizar esta operación."
+            });
         }
         public ActionResult EditarClienteRegalos(string CardCode, int idOperation = 1317)
         {
@@ -3446,16 +3508,24 @@ namespace Capa_Usuario.Controllers
             }
             catch (Exception e) { return Content(e.Message); }
         }
+        [HttpPost]
         public ActionResult validarClienteRegalo(OCLR_E obj)
         {
-            string status = "true";
-            Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N oclrN = new Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N();
             try
             {
-                oclrN.validarNuevoClienteRegalo(obj);
-                return Content(status);
+                new Capa_Negocio.Ventas_NEG.TablasSql.OCLR_N()
+                    .validarNuevoClienteRegalo(obj);
+
+                return Json(new { ok = true });
             }
-            catch (Exception e) { return Content(e.Message); }
+            catch (Exception e)
+            {
+                return Json(new
+                {
+                    ok = false,
+                    mensaje = e.Message
+                });
+            }
         }
         public JsonResult ObtieneDeudasSaldos(string CardCode)
         {

@@ -4,22 +4,33 @@
 @{
     Layout = null;
     var Model2 = Model;
-    List<OREG_E> lstReg = new List<OREG_E>();
+
     List<RRU0_E> lstDom2 = new List<RRU0_E>();
-    foreach (var d in Model.DetRRU0)
-    {
-        if (d.Ticket.Det5 != null && d.Estado != "LIBERADO" && d.Ticket.Det5.Count >= 1)
+
+    var existenRegalos = Model.DetRRU0
+    .Where(x => x.Estado != "LIBERADO")
+    .Any(x => x.Ticket?.Det5?.Any(r => r.RegCant > 0) == true);
+
+    var resumenRegalos =
+    Model.DetRRU0
+        .Where(x => x.Estado != "LIBERADO")
+        .Where(x => x.Ticket?.Det5 != null)
+        .SelectMany(x => x.Ticket.Det5)
+        .Where(x => x.RegCant > 0)
+        .GroupBy(x => new
         {
-            if (lstReg.Find(x => x.Id == d.Ticket.Det5[0].IdReg) == null)
-            {
-                lstReg.Add(new OREG_E() { Id = Convert.ToInt32(d.Ticket.Det5[0].IdReg), Categoria = d.Ticket.Det5[0].RegCate, Tipo = d.Ticket.Det5[0].RegTipo, StockDisp = Convert.ToDecimal(d.Ticket.Det5[0].RegCant) });
-            }
-            else
-            {
-                lstReg.Find(x => x.Id == d.Ticket.Det5[0].IdReg).StockDisp += Convert.ToDecimal(d.Ticket.Det5[0].RegCant);
-            }
-        }
-    }
+            x.IdReg,
+            x.RegCate,
+            x.RegTipo
+        })
+        .Select(g => new
+        {
+            Categoria = g.Key.RegCate,
+            Tipo = g.Key.RegTipo,
+            Cantidad = g.Sum(x => x.RegCant)
+        })
+        .ToList();
+
     foreach (var det in Model2.DetRRU0.Where(x => x.Estado != "LIBERADO"))
     {
         if (det.Ticket.Det3.Count >= 2)
@@ -190,7 +201,7 @@
             </tr>
         </table>*@
     </div>
-    @if (lstReg.Count > 0)
+    @if (existenRegalos)
     {
         <div style='page-break-after:always;'>
             <div>
@@ -245,34 +256,39 @@
                         <th align=center width=18%><font size="@ViewBag.Letra">FIRMA Y/O SELLO DE RECIBIDO</font></th>
 
                     </tr>
-                    @foreach (var det in Model2.DetRRU0.Where(x => x.Ticket.Det5 != null && x.Ticket.Det5.Count > 0 && x.Ticket.Det5[0].RegCant > 0 && x.Estado != "LIBERADO").OrderBy(x => x.Linea).ToList())
+                    @foreach (var det in Model2.DetRRU0
+                        .Where(x => x.Estado != "LIBERADO"
+                                    && x.Ticket?.Det5?.Any(r => r.RegCant > 0) == true)
+                        .OrderBy(x => x.Linea))
                     {
-                        <tr>
-                            <td><font size="@ViewBag.Letra">@det.Linea</font></td>
-                            <td><font size="@ViewBag.Letra">@det.DocNumTicket</font></td>
-                            <td style='text-align: justify; word-wrap: break-word;'>
-                                <font size="@ViewBag.Letra">
-                                    @det.Ticket.CardName<br>
-                                    RUC: @det.Ticket.CardCode
-                                </font>
-                            </td>
+                        foreach (var regalo in det.Ticket.Det5.Where(r => r.RegCant > 0))
+                        {
+                            <tr>
+                                <td><font size="@ViewBag.Letra">@det.Linea</font></td>
+                                <td><font size="@ViewBag.Letra">@det.DocNumTicket</font></td>
+                                <td style='text-align: justify; word-wrap: break-word;'>
+                                    <font size="@ViewBag.Letra">
+                                        @det.Ticket.CardName<br>
+                                        RUC: @det.Ticket.CardCode
+                                    </font>
+                                </td>
 
 
 
-                            <td style='text-align: justify; word-wrap: break-word;'>
-                                <font size="@ViewBag.Letra">
-                                    @det.Ticket.DirDestino<br>
-                                    TELEF: @det.Ticket.Det1[0].TelfPer
-                                </font>
-                            </td>
-                            <td><font size="@ViewBag.Letra">@det.Ticket.Vendedor</font></td>
-                            <td><font size="@ViewBag.Letra">@det.Ticket.Embalaje</font></td>
-                            <td style='text-align: center;'><font size="@ViewBag.Letra">@(Math.Round(Convert.ToDecimal(det.Ticket.Det5[0].RegCant), 0))</font></td>
-                            <td style='text-align: center;'><font size="@ViewBag.Letra"><strong>@(det.Ticket.Det5[0].RegCate + "  " + det.Ticket.Det5[0].RegTipo)</strong></font></td>
-                            <td style='text-align: justify; word-wrap: break-word;'><font size="@ViewBag.Letra">_________________</font></td>
+                                <td style='text-align: justify; word-wrap: break-word;'>
+                                    <font size="@ViewBag.Letra">
+                                        @det.Ticket.DirDestino<br>
+                                        TELEF: @det.Ticket.Det1[0].TelfPer
+                                    </font>
+                                </td>
+                                <td><font size="@ViewBag.Letra">@det.Ticket.Vendedor</font></td>
+                                <td><font size="@ViewBag.Letra">@det.Ticket.Embalaje</font></td>
+                                <td style='text-align: center;'><font size="@ViewBag.Letra">@(Math.Round(regalo.RegCant, 0))</font></td>
+                                <td style='text-align: center;'><font size="@ViewBag.Letra"><strong>@regalo.RegCate @regalo.RegTipo</strong></font></td>
+                                <td style='text-align: justify; word-wrap: break-word;'><font size="@ViewBag.Letra">_________________</font></td>
 
-                        </tr>
-
+                            </tr>
+                        }
                     }
                 </table>
             </div>
@@ -284,12 +300,12 @@
                         <th align=center width=5%><font size="@ViewBag.Letra">SUBTOTAL</font></th>
 
                     </tr>
-                    @foreach (OREG_E det in lstReg)
+                    @foreach (var reg in resumenRegalos)
                     {
                         <tr>
-                            <td><font size="@ViewBag.Letra">@det.Categoria</font></td>
-                            <td><font size="@ViewBag.Letra">@det.Tipo</font></td>
-                            <td style='text-align: center;'><font size="@ViewBag.Letra">@(Math.Round(det.StockDisp, 0))</font></td>
+                            <td><font size="@ViewBag.Letra">@reg.Categoria</font></td>
+                            <td><font size="@ViewBag.Letra">@reg.Tipo</font></td>
+                            <td style='text-align: center;'><font size="@ViewBag.Letra">@(Math.Round(reg.Cantidad, 0))</font></td>
                         </tr>
                     }
                 </table>

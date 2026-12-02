@@ -57,6 +57,7 @@
                             @Html.DisplayNameFor(model => model.Saldo)
                         </th>
                         <th class="text-center border-end">Editar</th>
+                        <th class="text-center border-end">Eliminar</th>
 
                     </tr>
                 </thead>
@@ -80,6 +81,14 @@
                                 <a href="@Url.Action("EditarClienteRegalos", "Ventas", new { CardCode = item.CardCode })" class="btn btn-light text-primary" title="Editar">
                                     <i class="bi bi-pencil-square"></i>
                                 </a>
+                            </td>
+                            <td class="text-center border-end">
+                                <button type="button"
+                                        class="btn btn-light text-danger"
+                                        title="Eliminar"
+                                        onclick="eliminarClienteRegalo('@item.CardCode', '@item.CardName')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
                             </td>
                         </tr>
                     }
@@ -165,6 +174,12 @@
 <!-- jQuery debe ir antes que cualquier script que use $ -->
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        if (!$.fn.DataTable.isDataTable('tbl_ListadoRegalosCliente')) {
+            inicializarDataTable('tbl_ListadoRegalosCliente', 20, true, false); // El tercer parámetro indica que no hay ordenamiento
+        }
+    });
+
     $(document).ready(function () {
         // Foco en el primer input del modal de filtros
         $('#filterModal').on('shown.bs.modal', function () {
@@ -172,24 +187,24 @@
         });
 
         // Inicializar DataTable con ancho fijo en la columna Cliente
-        if (!$.fn.DataTable.isDataTable('#tbl_ListadoRegalosCliente')) {
-            $('#tbl_ListadoRegalosCliente').DataTable({
-                autoWidth: false,
-                pageLength: 50,
-                ordering: false,
-                searching: true,
-                language: {
-                    url: "//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json"
-                },
-                columns: [
-                    { width: "180px" }, // Ruc
-                    { width: "450px" }, // Cliente
-                    null,               // NroOpe
-                    null,               // Saldo
-                    { width: "100px" }   // Editar
-                ]
-            });
-        }
+        //if (!$.fn.DataTable.isDataTable('#tbl_ListadoRegalosCliente')) {
+        //    $('#tbl_ListadoRegalosCliente').DataTable({
+        //        autoWidth: false,
+        //        pageLength: 50,
+        //        ordering: false,
+        //        searching: true,
+        //        language: {
+        //            url: "/Content/es-ES.json"
+        //        },
+        //        columns: [
+        //            { width: "180px" }, // Ruc
+        //            { width: "450px" }, // Cliente
+        //            null,               // NroOpe
+        //            null,               // Saldo
+        //            { width: "100px" }   // Editar
+        //        ]
+        //    });
+        //}
     });
 
     // Función para filtrar
@@ -272,44 +287,131 @@
     }
 
     function validar() {
+
         var object = $("#NuevoClienteRegalo").serialize();
+
+        // PRIMERO: Validar
         $.ajax({
-            url: '/Ventas/NuevoClienteRegalo',
+            url: '/Ventas/validarClienteRegalo',
             type: 'POST',
             data: object,
             success: function (response) {
-                // Si la respuesta es exactamente "true", éxito
-                if (response === "true") {
-                    Swal.fire({
-                        title: 'Cliente-Regalo registrado',
-                        text: 'El registro se ha guardado correctamente.',
-                        icon: 'success',
-                        confirmButtonText: 'OK',
-                        customClass: { confirmButton: 'btn btn-success' }
-                    }).then(() => {
-                        $('#modalNuevoClienteRegalo').modal('hide');
-                        location.reload();
-                    });
-                } else {
-                    // Si la respuesta es un mensaje de error, mostrarlo
+
+                if (!response.ok) {
                     Swal.fire({
                         title: 'Error de validación',
-                        text: response,
+                        text: response.mensaje,
                         icon: 'warning',
-                        confirmButtonText: 'OK',
-                        customClass: { confirmButton: 'btn btn-danger' }
+                        confirmButtonText: 'OK'
                     });
+                    return;
                 }
+
+                // SEGUNDO: Registrar
+                $.ajax({
+                    url: '/Ventas/NuevoClienteRegalo',
+                    type: 'POST',
+                    data: object,
+                    success: function (response) {
+
+                        if (response.ok) {
+
+                            Swal.fire({
+                                title: 'Cliente-Regalo registrado',
+                                text: response.mensaje,
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            }).then(() => {
+                                $('#modalNuevoClienteRegalo').modal('hide');
+                                location.reload();
+                            });
+
+                        } else {
+
+                            Swal.fire({
+                                title: 'Error',
+                                text: response.mensaje,
+                                icon: 'error'
+                            });
+
+                        }
+                    },
+                    error: function (xhr) {
+                        Swal.fire({
+                            title: 'Error',
+                            text: xhr.responseText || 'No se pudo registrar el cliente-regalo.',
+                            icon: 'error'
+                        });
+                    }
+                });
             },
             error: function (xhr) {
                 Swal.fire({
                     title: 'Error',
-                    text: xhr.responseText || 'No se pudo registrar el cliente-regalo.',
-                    icon: 'error',
-                    confirmButtonText: 'OK',
-                    customClass: { confirmButton: 'btn btn-danger' }
+                    text: xhr.responseText || 'No se pudo validar el cliente-regalo.',
+                    icon: 'error'
                 });
             }
         });
     }
+
+    //ELIMINAR
+
+    function eliminarClienteRegalo(cardCode, cardName) {
+
+        Swal.fire({
+            title: '¿Está seguro?',
+            html: `¿Desea eliminar la asignación de regalos del cliente <strong>${cardName}</strong>?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar',
+            reverseButtons: true
+        }).then((result) => {
+
+            if (result.isConfirmed) {
+
+                $.ajax({
+                    url: '/Ventas/EliminarClienteRegalo',
+                    type: 'POST',
+                    data: { CardCode: cardCode },
+
+                    success: function (response) {
+
+                        if (response.ok) {
+
+                            Swal.fire({
+                                title: 'Eliminado',
+                                text: response.mensaje,
+                                icon: 'success',
+                                confirmButtonText: 'Aceptar'
+                            }).then(() => {
+                                location.reload();
+                            });
+
+                        } else {
+
+                            Swal.fire({
+                                title: 'No se pudo eliminar',
+                                text: response.mensaje,
+                                icon: 'error'
+                            });
+
+                        }
+                    },
+
+                    error: function (xhr) {
+                        Swal.fire({
+                            title: 'Error',
+                            text: xhr.responseText || 'Ocurrió un error al eliminar la asignación.',
+                            icon: 'error'
+                        });
+                    }
+                });
+            }
+        });
+    }
+
 </script>
