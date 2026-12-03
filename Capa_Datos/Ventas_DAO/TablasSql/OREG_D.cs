@@ -125,7 +125,16 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
         public OREG_E buscarRegalo(int id)
         {
             OREG_E o = new OREG_E();
-            string query = "select Id,Categoria,Tipo,Estado,StockTotal,StockDisp, StockComp,OpRegistro,FechaRegistro,HoraRegistro from vt.OREG where Id=@Id";
+            //string query = "select Id,Categoria,Tipo,Estado,StockTotal,StockDisp, StockComp,OpRegistro,FechaRegistro,HoraRegistro from vt.OREG where Id=@Id";
+
+            string query = @"
+                SELECT  reg.Id,reg.Categoria,reg.Tipo,reg.Estado,reg.StockTotal,reg.StockDisp,reg.StockComp,reg.OpRegistro,reg.FechaRegistro,reg.HoraRegistro, ISNULL(SUM(cli.Cantidad), 0) AS StockAsignado
+                    FROM vt.OREG AS reg  
+                    LEFT JOIN vt.CLR1 AS cli ON cli.IdReg = reg.Id AND cli.Cantidad >0
+                    where Id=@Id
+                    GROUP BY reg.Id,reg.Categoria,reg.Tipo,reg.Estado,reg.StockTotal,reg.StockDisp,reg.StockComp,reg.OpRegistro,reg.FechaRegistro,reg.HoraRegistro 
+                ";
+
             try
             {
                 SqlDataReader dr = db.ExecuteReaderNoSp(query, new List<string>() { "@Id" }, id);
@@ -139,7 +148,10 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                 if (!dr.IsDBNull(6)) { o.StockComp = dr.GetDecimal(6); }
                 if (!dr.IsDBNull(7)) { o.OpRegistro = dr.GetString(7); }
                 if (!dr.IsDBNull(8)) { o.FechaRegistro = dr.GetDateTime(8).ToString("yyyy-MM-dd"); }
-                if (!dr.IsDBNull(9)) { o.HoraRegistro = dr.GetDateTime(9).ToString("HH:mm:ss"); }
+                if (!dr.IsDBNull(9)) { o.HoraRegistro = dr.GetTimeSpan(9).ToString(@"hh\:mm\:ss"); }
+
+                if (!dr.IsDBNull(10)) { o.StockAsignado = dr.GetDecimal(10); }
+
                 dr.Close();
             }
             catch { }
@@ -447,7 +459,7 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
 
 
         //EDITAR TOTAL
-        public void ActualizarStockRegalo(OREG_E regalo, decimal nuevoStockTotal, decimal nuevoStockDisponible, decimal incremento, string nombreUsuario)
+        public void ActualizarStockRegalo(OREG_E regalo, decimal nuevoStockTotal, decimal nuevoStockDisponible, decimal diferencia, string nombreUsuario)
         {
             using (SqlConnection cn = new SqlConnection(uti.cadSql))
             {
@@ -472,6 +484,19 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
 
                     cmdUpdate.ExecuteNonQuery();
 
+                    string sentido;
+                    string detalle;
+
+                    if (diferencia >= 0)
+                    {
+                        sentido = "Entrada";
+                        detalle = "Agregar stock";
+                    }
+                    else
+                    {
+                        sentido = "Salida";
+                        detalle = "Reducir stock";
+                    }
 
                     // INSERT KARDEX
                     string sqlInsert = @"
@@ -495,8 +520,8 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
                             @RegName,
                             null,
                             null,
-                            'Entrada',
-                            'Agregar stock',
+                            @Sentido,
+                            @Detalle,
                             @Cantidad,
                             0,
                             @Operario,
@@ -508,11 +533,13 @@ namespace Capa_Datos.Ventas_DAO.TablasSql
 
                     cmdInsert.Parameters.AddWithValue("@IdReg", regalo.Id);
                     cmdInsert.Parameters.AddWithValue("@RegName", regalo.Categoria + " " + regalo.Tipo);
-                    cmdInsert.Parameters.AddWithValue("@Cantidad", incremento);
+                    cmdInsert.Parameters.AddWithValue("@Cantidad", diferencia);
                     cmdInsert.Parameters.AddWithValue("@Operario", nombreUsuario);
                     cmdInsert.Parameters.AddWithValue("@FechaRegistro", DateTime.Now.Date);
                     cmdInsert.Parameters.AddWithValue("@HoraRegistro", DateTime.Now.TimeOfDay);
 
+                    cmdInsert.Parameters.AddWithValue("@Sentido", sentido);
+                    cmdInsert.Parameters.AddWithValue("@Detalle", detalle);
 
                     cmdInsert.ExecuteNonQuery();
 

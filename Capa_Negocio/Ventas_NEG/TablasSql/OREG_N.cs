@@ -80,19 +80,21 @@ namespace Capa_Negocio.Ventas_NEG.TablasSql
             if (regalo == null)
                 throw new Exception("No se encontró el regalo.");
 
-            if (nuevoStock <= regalo.StockTotal)
-                throw new Exception("El nuevo stock debe ser mayor al stock actual.");
+            decimal stockLibre = regalo.StockDisp - regalo.StockAsignado;
+            decimal stockMinimoPermitido = regalo.StockTotal - stockLibre;
 
-            decimal incremento = nuevoStock - regalo.StockTotal;
+            if (nuevoStock < stockMinimoPermitido)
+                throw new Exception("El nuevo stock debe ser mayor o igual al stock minimo permitido.");
 
-            decimal nuevoDisponible = regalo.StockDisp + incremento;
+            decimal diferencia = nuevoStock - regalo.StockTotal;
+            decimal nuevoDisponible = regalo.StockDisp + diferencia;
 
             string usuario = user.Nombres + " " + user.Apellidos;
 
             oregD.ActualizarStockRegalo(
                 regalo,
                 nuevoStock,
-                nuevoDisponible, incremento, usuario);
+                nuevoDisponible, diferencia, usuario);
         }
 
     }

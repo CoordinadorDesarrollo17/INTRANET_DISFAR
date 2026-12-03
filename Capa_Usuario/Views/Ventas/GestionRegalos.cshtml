@@ -93,21 +93,22 @@
                             <td class="text-center border-end">@Html.DisplayFor(modelItem => item.StockComp)</td>
 
                             <td class="text-center border-end">
-                                    <a href="@Url.Action("GestionarStock", "Ventas", new { id = item.Id })" class="btn btn-sm btn-outline-secondary" title="Administrar stock">
-                                        <i class="bi bi-box-seam"></i>
-                                    </a>
-                             </td>
+                                <a href="@Url.Action("GestionarStock", "Ventas", new { id = item.Id })" class="btn btn-sm btn-outline-secondary" title="Administrar stock">
+                                    <i class="bi bi-box-seam"></i>
+                                </a>
+                            </td>
 
                             <td class="text-center border-end">
                                 <button type="button"
                                         class="btn btn-sm btn-outline-secondary"
                                         title="Administrar stock"
                                         onclick="abrirModalStock(
-                                           @item.Id,
-                                           @item.StockTotal,
-                                           @item.StockDisp,
-                                           @item.StockComp
-                                       )">
+                                            @item.Id,
+                                            @item.StockTotal,
+                                            @item.StockDisp,
+                                            @item.StockComp,
+                                            @item.StockAsignado
+                                        )">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
                             </td>
@@ -210,17 +211,25 @@
                 <input type="hidden" id="stockId" />
 
                 <div class="mb-3">
-                    <label class="form-label">Stock Total Actual</label>
+                    <label class="form-label">Stock Total</label>
                     <input type="number"
-                           id="stockTotalActual"
+                           id="stockTotal"
                            class="form-control"
                            readonly />
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Stock Disponible Actual</label>
+                    <label class="form-label">Stock Disponible</label>
                     <input type="number"
-                           id="stockDisponibleActual"
+                           id="stockDisponible"
+                           class="form-control"
+                           readonly />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Stock Asignado</label>
+                    <input type="number"
+                           id="stockAsignado"
                            class="form-control"
                            readonly />
                 </div>
@@ -229,6 +238,19 @@
                     <label class="form-label">Stock Comprometido</label>
                     <input type="number"
                            id="stockComprometido"
+                           class="form-control"
+                           readonly />
+                </div>
+
+
+                <div class="mb-3 p-3 rounded border border-warning bg-warning bg-opacity-10">
+                    <label class="form-label fw-bold text-dark">
+                        <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+                        Stock Mínimo Permitido
+                    </label>
+
+                    <input type="number"
+                           id="stockMinimoPermitido"
                            class="form-control"
                            readonly />
                 </div>
@@ -242,7 +264,7 @@
 
                     <input type="number"
                            id="nuevoStockTotal"
-                           class="form-control border-success" />
+                           class="form-control border-success" placeholder="Ingrese nuevo stock total" />
                 </div>
 
             </div>
@@ -549,15 +571,19 @@
     }
 
     //EDITAR STOCK MODAL
-    function abrirModalStock(id, stockTotal, stockDisponible, stockComprometido) {
+    function abrirModalStock(id, stockTotal, stockDisponible, stockComprometido, stockAsignado) {
 
         $("#stockId").val(id);
 
-        $("#stockTotalActual").val(stockTotal);
-        $("#stockDisponibleActual").val(stockDisponible);
+        $("#stockTotal").val(stockTotal);
+        $("#stockDisponible").val(stockDisponible);
         $("#stockComprometido").val(stockComprometido);
+        $("#stockAsignado").val(stockAsignado);
 
-        $("#nuevoStockTotal").val(stockTotal);
+        let stockLibre = stockDisponible - stockAsignado;
+        let stockMinimoPermitido = stockTotal - stockLibre;
+
+        $("#stockMinimoPermitido").val(stockMinimoPermitido);
 
         const modal = new bootstrap.Modal(
             document.getElementById('modalAdministrarStock')
@@ -570,11 +596,11 @@
 
         const id = $("#stockId").val();
 
-        const stockActual =
-            parseInt($("#stockTotalActual").val());
-
         const nuevoStock =
             parseInt($("#nuevoStockTotal").val());
+
+        const stockMinimoPermitido =
+            parseInt($("#stockMinimoPermitido").val());
 
         if (isNaN(nuevoStock)) {
 
@@ -586,12 +612,12 @@
             return;
         }
 
-        if (nuevoStock <= stockActual) {
+        if (nuevoStock < stockMinimoPermitido) {
 
             Swal.fire({
                 icon: 'warning',
                 title: 'Stock inválido',
-                text: 'El nuevo stock debe ser mayor al stock actual.'
+                text: 'El nuevo stock debe ser mayor o igual al stock minimo permitido.'
             });
 
             return;
