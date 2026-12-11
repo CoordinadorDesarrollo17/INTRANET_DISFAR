@@ -83,7 +83,7 @@ namespace Capa_Entidad.ReportesDigemid_ENT.Reportes
             }
             else
             {
-                if ((CantidadL / QUMVta) < 1)
+                if ((CantidadL / QUMVta) < 1 || (CantidadL % QUMVta) != 0) // agregamos el || para devolver la cantidad de piezas si es menor a 1 o si no es múltiplo de QUMVta
                 {
                     return CantidadL;
                 }
@@ -100,6 +100,11 @@ namespace Capa_Entidad.ReportesDigemid_ENT.Reportes
         //}
         public string UM()
         {
+            if ((CantidadL / QUMVta) < 1 || (CantidadL % QUMVta) != 0) // agregamos 
+            {
+                return "PZA";
+            }
+
             if (!string.IsNullOrWhiteSpace(Um))
             {
                 if (Um.ToUpper().Contains("PZA"))
