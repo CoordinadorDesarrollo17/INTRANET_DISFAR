@@ -281,6 +281,9 @@ namespace Capa_Datos.Rutas_DAO.TablasSql
                                 {
                                     tk.Operario = o.OpEntrega;
 
+                                    tk.PagoEnv = o.Ticket.PagoEnv;
+                                    tk.ClaveEnv = o.Ticket.ClaveEnv;
+
                                     ortvD.EntregarDesdeReparto(tk, tran);
                                 }
 
