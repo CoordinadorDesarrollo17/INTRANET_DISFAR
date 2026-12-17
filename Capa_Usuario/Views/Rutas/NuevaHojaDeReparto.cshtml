@@ -163,7 +163,7 @@
                         <option value="">Seleccione</option>
                         @foreach (var l in lstOriDest.Where(x => x.WhsCode == "01" || x.WhsCode == "02" || x.WhsCode == "04"))
                         {
-                            <option value="@l.WhsName" almorigencod="@l.WhsCode" almorigendesc2="@(l.Street+" "+l.StreetNo+" "+l.Building+" "+l.Block+" "+l.City+" "+l.County)" selected>
+                            <option value="@l.WhsName" almorigencod="@l.WhsCode" almorigendesc2="@(l.Street+" "+l.StreetNo+" "+l.Building+" "+l.Block+" "+l.City+" "+l.County)" selected="@(l.WhsName == "ALMACÉN N°1")">
                                 @l.WhsName
                             </option>
                         }
