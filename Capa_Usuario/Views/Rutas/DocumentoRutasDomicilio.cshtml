@@ -231,7 +231,11 @@
                         <td><font size="@ViewBag.Letra"><strong>PLACA: </strong></font></td>
                         <td width=150px><font size="@ViewBag.Letra">@Html.DisplayFor(model2 => model2.Placa)</font></td>
                         <td><font size="@ViewBag.Letra"><strong>FECHA: </strong></font></td>
-                        <td width=270px><font size="@ViewBag.Letra">@Html.DisplayFor(model2 => model2.FechaCont)</font></td>
+                        <td width=270px>
+                            <font size="@ViewBag.Letra">
+                                @(Model.FechaCont != null ? Convert.ToDateTime(Model.TiempoPac).ToString("dd/MM/yyyy") : "")
+                            </font>
+                        </td>
                     </tr>
                     <tr>
                         <td><font size="@ViewBag.Letra"><strong>HORA INICIO: </strong></font></td>
